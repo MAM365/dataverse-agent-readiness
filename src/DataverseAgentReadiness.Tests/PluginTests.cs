@@ -1,0 +1,71 @@
+using System;
+using System.ComponentModel.Composition;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using XrmToolBox.Extensibility.Interfaces;
+
+namespace DataverseAgentReadiness.Tests
+{
+    /// <summary>
+    /// Checks the MEF export that XrmToolBox relies on to discover and display the tool.
+    /// </summary>
+    [TestClass]
+    public class PluginTests
+    {
+        [TestMethod]
+        public void Plugin_IsExportedAsXrmToolBoxPlugin()
+        {
+            var export = typeof(Plugin).GetCustomAttributes(typeof(ExportAttribute), false)
+                .Cast<ExportAttribute>()
+                .SingleOrDefault();
+
+            Assert.IsNotNull(export);
+            Assert.AreEqual(typeof(IXrmToolBoxPlugin), export.ContractType);
+        }
+
+        [TestMethod]
+        [DataRow("Name")]
+        [DataRow("Description")]
+        [DataRow("SmallImageBase64")]
+        [DataRow("BigImageBase64")]
+        [DataRow("BackgroundColor")]
+        [DataRow("PrimaryFontColor")]
+        [DataRow("SecondaryFontColor")]
+        public void Plugin_DeclaresRequiredMetadata(string key)
+        {
+            var value = typeof(Plugin).GetCustomAttributes(typeof(ExportMetadataAttribute), false)
+                .Cast<ExportMetadataAttribute>()
+                .Where(m => m.Name == key)
+                .Select(m => m.Value as string)
+                .SingleOrDefault();
+
+            Assert.IsFalse(string.IsNullOrWhiteSpace(value), "Missing ExportMetadata '" + key + "'.");
+        }
+
+        [TestMethod]
+        [DataRow(Plugin.SmallImageBase64, 32)]
+        [DataRow(Plugin.BigImageBase64, 80)]
+        public void Plugin_IconsAreValidImagesOfExpectedSize(string base64, int expectedSize)
+        {
+            using (var stream = new MemoryStream(Convert.FromBase64String(base64)))
+            using (var image = Image.FromStream(stream))
+            {
+                Assert.AreEqual(expectedSize, image.Width);
+                Assert.AreEqual(expectedSize, image.Height);
+            }
+        }
+
+        [TestMethod]
+        public void Plugin_ExposesGitHubAndHelpLinks()
+        {
+            var plugin = new Plugin();
+
+            Assert.AreEqual("MAM365", plugin.UserName);
+            Assert.AreEqual("dataverse-agent-readiness", plugin.RepositoryName);
+            Assert.AreEqual("https://mustaphaamrani.com/dataverse-agent-readiness/", plugin.HelpUrl);
+            Assert.IsTrue(Uri.IsWellFormedUriString(plugin.HelpUrl, UriKind.Absolute));
+        }
+    }
+}

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>DataverseAgentReadiness</RootNamespace>
+    <AssemblyName>DataverseAgentReadiness</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Never copy XrmToolBox / CRM SDK assemblies next to ours: XrmToolBox already ships them. -->
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- Packaging is driven by the XrmToolBox-specific nuspec (lib\net48\Plugins layout). -->
+    <NuspecFile>..\..\nuget\DataverseAgentReadiness.nuspec</NuspecFile>
+    <NuspecBasePath>..\..\nuget</NuspecBasePath>
+    <NuspecProperties>version=$(Version);configuration=$(Configuration);releaseNotes=See the GitHub releases page.</NuspecProperties>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.ComponentModel.Composition" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets the .NET SDK build net48 without Visual Studio or a targeting pack installed (local + CI). -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- Development reference only: the package depends on "XrmToolBox", not on XrmToolBoxPackage. -->
+    <PackageReference Include="XrmToolBoxPackage" Version="1.2026.9.78" PrivateAssets="all" />
+    <!-- XrmToolBoxPackage 1.2026.9.78 declares MscrmTools.Xrm.Connection 1.2025.7.63 but its binaries are compiled against 1.2025.9.64 (MSB3277). Compile-time only, never shipped. -->
+    <PackageReference Include="MscrmTools.Xrm.Connection" Version="1.2025.9.64" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

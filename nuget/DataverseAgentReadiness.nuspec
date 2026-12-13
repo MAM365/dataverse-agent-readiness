@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>MustaphaAmrani.XrmToolBox.DataverseAgentReadiness</id>
+    <version>$version$</version>
+    <title>Dataverse Agent Readiness</title>
+    <authors>Mustapha Amrani</authors>
+    <owners>Mustapha Amrani</owners>
+    <license type="expression">MIT</license>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectUrl>https://github.com/MAM365/dataverse-agent-readiness</projectUrl>
+    <icon>images\icon.png</icon>
+    <readme>docs\README.md</readme>
+    <!-- iconUrl is still read by the XrmToolBox Tool Library; icon is the modern NuGet equivalent. -->
+    <iconUrl>https://raw.githubusercontent.com/MAM365/dataverse-agent-readiness/main/docs/assets/icon-128.png</iconUrl>
+    <summary>Scores how understandable and safe your Dataverse metadata is for AI agents, and helps fix it.</summary>
+    <description>XrmToolBox tool that scans Dataverse tables, columns, choices, Quick Find views, Dataverse search and Copilot knowledge configuration, scores their readiness for AI agents (Copilot Studio, Microsoft 365 Copilot) and suggests fixes.</description>
+    <releaseNotes>$releaseNotes$</releaseNotes>
+    <copyright>Copyright (c) 2026 Mustapha Amrani</copyright>
+    <tags>XrmToolBox Dataverse AI Copilot Governance Metadata</tags>
+    <dependencies>
+      <group targetFramework=".NETFramework4.8">
+        <dependency id="XrmToolBox" version="1.2025.10.74" />
+      </group>
+    </dependencies>
+  </metadata>
+  <files>
+    <!-- Only our own assembly: XrmToolBox already provides the CRM SDK, Newtonsoft.Json and its own libraries. -->
+    <file src="..\docs\assets\icon-128.png" target="images\icon.png" />
+    <file src="..\README.md" target="docs\README.md" />
+    <file src="..\src\DataverseAgentReadiness\bin\$configuration$\net48\DataverseAgentReadiness.dll" target="lib\net48\Plugins\" />
+  </files>
+</package>
