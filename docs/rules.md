@@ -8,16 +8,31 @@ The first match wins. Columns are classified the same way.
 | Test | Origin |
 |---|---|
 | Not a custom table | Microsoft |
-| Custom and unmanaged | Customer |
-| Managed, without a publisher prefix in its name (e.g. `aaduser`) | Microsoft |
-| Managed, with the prefix of a Microsoft publisher or of the known prefix list | Microsoft |
+| No publisher prefix in its name (e.g. `aaduser`) | Microsoft |
+| Prefix of a Microsoft publisher or of the known prefix list | Microsoft |
+| Unmanaged | Customer |
+| Managed, with a prefix that belongs to no publisher of the environment | Microsoft |
 | Any other managed table | Managed: from an ISV, or your own solution deployed as managed |
 
-Microsoft documents no official list of its prefixes. The known list is `adx`, `msa`, `msdyn`, `msdynce`, `msdynmkt`, `msfp`, `mspcat`, `mspp`. A publisher is also treated as Microsoft when its name starts with "Microsoft".
+Microsoft documents no official list of its prefixes. The known list is `adx`, `bot`, `msa`, `msdyn`, `msdynce`, `msdynmkt`, `msfp`, `mspcat`, `mspp`, `sa`. A publisher is also treated as Microsoft when its name starts with "Microsoft".
+
+## Which Microsoft tables get T05 and T07
+Only the tables business users work with, such as `account`, `contact` or `task`. All of these must be true:
+
+- `IsCustomEntity` is false
+- `IsValidForAdvancedFind` is true
+- `IsCustomizable` is true
+- `CanEnableSyncToExternalSearchIndex` is true
+- `OwnershipType` is `UserOwned`
+- `IsIntersect` is false
+
+Source: [EntityMetadata reference](https://learn.microsoft.com/power-apps/developer/data-platform/webapi/reference/entitymetadata).
+
+The `AlwaysIncludedMicrosoftTables` setting lists the logical names of Microsoft tables that always get T05 and T07, even if they fail these tests. It is empty by default. T05 is still skipped for a table that can never be indexed.
 
 ## Table rules
 
-| ID | Reported when | Severity | Microsoft tables |
+| ID | Reported when | Severity | User-facing Microsoft tables |
 |---|---|---|---|
 | T01 | The description is empty | High | No |
 | T02 | The description has fewer than 30 characters or repeats the display name | Medium | No |
@@ -39,9 +54,14 @@ C01 to C05 check columns that do not come from Microsoft, including those added 
 | C03 | The display name looks technical or is a placeholder (same checks as T03) | Medium |
 | C04 | A numeric column, or a text column named like a code, has no description. Reported in addition to C01 | High |
 | C05 | A choice column has options without a description | Low |
-| C06 | A potentially sensitive column is in the search index, or in the Quick Find view that feeds it. Checks every readable column, on every table | High |
+| C06 | A potentially sensitive column is in the search index, or in the Quick Find view that feeds it. Checks every readable column, on every table. The Quick Find view is ignored when the table can never be indexed | High |
 
-## Limits of C06
+## Known limits
+**Microsoft tables (T05 and T07)**
+- The tests above were tuned on an environment without Sales or Service apps. They must be validated again on a Sales or Service environment before v1.0.
+- `msdyn_` tables (and other custom Microsoft tables) and organization-owned tables never get T05 or T07 unless they are in `AlwaysIncludedMicrosoftTables`.
+
+**Sensitive columns (C06)**
 - A column is potentially sensitive when column security is enabled or when its schema or display name contains a sensitive word. It can miss columns and report harmless ones.
 - The words are in English: email, phone, mobile, birth, ssn, nationalid, passport, iban, bic, salary, password, token, secret, health, religion. Words of 4 letters or fewer must match a whole word.
 - Filter columns of the Quick Find view also feed the index, but the tool does not read them. They are reported once the table is indexed.
@@ -49,4 +69,4 @@ C01 to C05 check columns that do not come from Microsoft, including those added 
 ## Not evaluated
 A rule that cannot be evaluated, or that fails, is listed under "Not evaluated" with the reason. The other rules continue.
 
-The thresholds and word lists will become configurable in the settings.
+The thresholds and lists have default values in `RuleSettings`. They will become editable in the tool with the settings milestone (M5).

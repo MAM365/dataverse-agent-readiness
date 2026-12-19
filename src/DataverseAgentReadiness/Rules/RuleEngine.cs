@@ -77,7 +77,7 @@ namespace DataverseAgentReadiness.Rules
 
         private void EvaluateTable(ScanResult scan, TableInfo table, IRule rule, RuleContext context)
         {
-            if (rule is ITableRule tableRule && (table.Origin != ComponentOrigin.Microsoft || tableRule.AppliesToMicrosoftTables))
+            if (rule is ITableRule tableRule && TableScope.IsInScope(table, tableRule, settings))
                 Run(scan, rule.Id + " on " + table.LogicalName, () => tableRule.Evaluate(table, context));
 
             if (!(rule is IColumnRule columnRule)) return;

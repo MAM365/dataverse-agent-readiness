@@ -25,7 +25,7 @@ namespace DataverseAgentReadiness.Rules
     /// <summary>A rule evaluated once per table.</summary>
     public interface ITableRule : IRule
     {
-        /// <summary>True when the rule also applies to Microsoft tables.</summary>
+        /// <summary>True when the rule also applies to user-facing Microsoft tables (see <see cref="TableScope"/>).</summary>
         bool AppliesToMicrosoftTables { get; }
 
         /// <summary>Returns a finding, or null when the rule passes.</summary>

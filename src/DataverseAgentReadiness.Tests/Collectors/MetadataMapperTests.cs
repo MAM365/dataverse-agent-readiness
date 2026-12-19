@@ -18,6 +18,9 @@ namespace DataverseAgentReadiness.Tests.Collectors
                 .With("IsCustomEntity", (bool?)true)
                 .With("IsManaged", (bool?)false)
                 .With("IsCustomizable", new BooleanManagedProperty(true))
+                .With("IsValidForAdvancedFind", (bool?)true)
+                .With("IsIntersect", (bool?)false)
+                .With("OwnershipType", (OwnershipTypes?)OwnershipTypes.UserOwned)
                 .With("ChangeTrackingEnabled", (bool?)true)
                 .With("CanEnableSyncToExternalSearchIndex", new BooleanManagedProperty(true))
                 .With("SyncToExternalSearchIndex", (bool?)false)
@@ -39,6 +42,9 @@ namespace DataverseAgentReadiness.Tests.Collectors
             Assert.IsTrue(table.IsCustom);
             Assert.IsFalse(table.IsManaged);
             Assert.IsTrue(table.IsCustomizable);
+            Assert.IsTrue(table.IsValidForAdvancedFind);
+            Assert.IsFalse(table.IsIntersect);
+            Assert.IsTrue(table.IsUserOwned);
             Assert.AreEqual(true, table.ChangeTrackingEnabled);
             Assert.AreEqual(true, table.CanEnableSyncToExternalSearchIndex);
             Assert.AreEqual(false, table.SyncToExternalSearchIndex);

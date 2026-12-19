@@ -53,6 +53,16 @@ namespace DataverseAgentReadiness.Tests.Rules
         }
 
         [TestMethod]
+        public void QuickFindColumn_OnTableThatCanNeverBeIndexed_Passes()
+        {
+            var table = SampleTables.Project();
+            table.QuickFind.ViewColumns.Add("mam_iban");
+            table.CanEnableSyncToExternalSearchIndex = false;
+
+            Assert.IsNull(CheckProjectColumn("mam_iban", table));
+        }
+
+        [TestMethod]
         public void SecuredColumn_IsReportedWhateverItsName()
         {
             var table = SampleTables.Project();

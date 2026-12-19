@@ -14,6 +14,7 @@ namespace DataverseAgentReadiness.Rules
         private const string MicrosoftName = "Microsoft";
 
         private readonly HashSet<string> microsoftPrefixes;
+        private readonly HashSet<string> publisherPrefixes;
 
         /// <summary>Creates the classifier.</summary>
         /// <param name="knownMicrosoftPrefixes">Configured Microsoft prefixes.</param>
@@ -21,22 +22,29 @@ namespace DataverseAgentReadiness.Rules
         public OriginClassifier(IEnumerable<string> knownMicrosoftPrefixes, IEnumerable<PublisherInfo> publishers)
         {
             microsoftPrefixes = new HashSet<string>(knownMicrosoftPrefixes, StringComparer.OrdinalIgnoreCase);
-            microsoftPrefixes.UnionWith((publishers ?? new PublisherInfo[0])
-                .Where(p => !string.IsNullOrEmpty(p.Prefix) && (IsMicrosoftName(p.UniqueName) || IsMicrosoftName(p.FriendlyName)))
-                .Select(p => p.Prefix));
+            if (publishers == null) return;
+
+            var withPrefix = publishers.Where(p => !string.IsNullOrEmpty(p.Prefix)).ToList();
+            publisherPrefixes = new HashSet<string>(withPrefix.Select(p => p.Prefix), StringComparer.OrdinalIgnoreCase);
+            microsoftPrefixes.UnionWith(withPrefix.Where(p => IsMicrosoftName(p.UniqueName) || IsMicrosoftName(p.FriendlyName)).Select(p => p.Prefix));
         }
 
         /// <summary>Classifies a table or column.</summary>
         public ComponentOrigin Classify(string logicalName, bool isCustom, bool isManaged)
         {
             if (!isCustom) return ComponentOrigin.Microsoft;
-            if (!isManaged) return ComponentOrigin.Customer;
 
-            // Components created through a publisher get its prefix; Microsoft platform tables such as aaduser have none.
+            // Components created through a publisher get its prefix; Microsoft platform components such as aaduser have none.
+            // This is checked before isManaged because some Microsoft columns are reported as custom and unmanaged.
             var separator = (logicalName ?? string.Empty).IndexOf('_');
             if (separator <= 0) return ComponentOrigin.Microsoft;
 
-            return microsoftPrefixes.Contains(logicalName.Substring(0, separator)) ? ComponentOrigin.Microsoft : ComponentOrigin.Managed;
+            var prefix = logicalName.Substring(0, separator);
+            if (microsoftPrefixes.Contains(prefix)) return ComponentOrigin.Microsoft;
+            if (!isManaged) return ComponentOrigin.Customer;
+
+            // Importing an ISV solution also creates its publisher, so a managed component without one ships with the platform.
+            return publisherPrefixes != null && !publisherPrefixes.Contains(prefix) ? ComponentOrigin.Microsoft : ComponentOrigin.Managed;
         }
 
         private static bool IsMicrosoftName(string name)

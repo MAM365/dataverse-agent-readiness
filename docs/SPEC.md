@@ -91,12 +91,13 @@ Severity points: High = 10, Medium = 5, Low = 2, Info = 0.
 
 **Origin of tables and columns.** Many Microsoft tables are reported as custom and managed, so each table and column is classified; the first match wins:
 1. Not custom: **Microsoft**.
-2. Custom and unmanaged: **Customer**.
-3. Managed without a publisher prefix in its name (e.g. `aaduser`): **Microsoft**.
-4. Managed with the prefix of a Microsoft publisher or of the configurable prefix list: **Microsoft**.
-5. Other managed: **Managed** (ISV, or the customer's own solution deployed as managed).
+2. No publisher prefix in its name (e.g. `aaduser`): **Microsoft**.
+3. Prefix of a Microsoft publisher or of the configurable prefix list: **Microsoft**.
+4. Unmanaged: **Customer**.
+5. Managed, with a prefix that belongs to no publisher of the environment: **Microsoft**.
+6. Other managed: **Managed** (ISV, or the customer's own solution deployed as managed).
 
-All rules apply to Customer and Managed tables. On Microsoft tables, only T05 and T07 apply, plus C06 on every readable column and C01-C05 on columns that do not come from Microsoft. AI fixes are offered only on customizable components.
+All rules apply to Customer and Managed tables. On Microsoft tables, C06 applies to every readable column and C01-C05 to columns that do not come from Microsoft. T05 and T07 apply only to user-facing Microsoft tables: not custom, shown in Advanced Find, customizable, can be indexed, user-owned and not an intersect table. A configurable list (empty by default) adds Microsoft tables that always get T05 and T07. AI fixes are offered only on customizable components.
 
 **Table rules**
 
@@ -121,7 +122,7 @@ All rules apply to Customer and Managed tables. On Microsoft tables, only T05 an
 | C03 | Column display name looks technical or is a default placeholder such as "New column" (same heuristics as T03) | Medium | Manual |
 | C04 | Numeric, decimal, money or code-like text column (name contains the whole word code, id, num, number, ref or reference) without description | High | AI |
 | C05 | Choice column: one or more options have an empty description | Low | AI (v1.1) |
-| C06 | Potentially sensitive column indexed by Dataverse search, checked on every readable column including system columns: `IsSecured` = true OR name matches the sensitive dictionary (email, phone, mobile, birth, ssn, nationalid, passport, iban, bic, salary, password, token, secret, health, religion...) AND present in `searchableindexedfieldinfomap` or Quick Find columns; the message tells the two cases apart. Names are the schema and display names; words of 4 letters or fewer must match a whole word | High (governance) | Manual |
+| C06 | Potentially sensitive column indexed by Dataverse search, checked on every readable column including system columns: `IsSecured` = true OR name matches the sensitive dictionary (email, phone, mobile, birth, ssn, nationalid, passport, iban, bic, salary, password, token, secret, health, religion...) AND present in `searchableindexedfieldinfomap` or Quick Find columns; the message tells the two cases apart. Quick Find columns are ignored when the table can never be indexed. Names are the schema and display names; words of 4 letters or fewer must match a whole word | High (governance) | Manual |
 
 **Knowledge rules** (only for tables referenced by a `dvtablesearch` record)
 
@@ -167,7 +168,7 @@ Solution / environment score = average of table scores weighted by number of in-
 - **JSON**: full scan result model (stable schema, versioned `schemaVersion: "1.0"`) to enable future CLI/pipeline and trend features.
 
 ### 5.7 Settings
-Stored with XrmToolBox `SettingsManager`: thresholds, sensitive dictionary, include system columns, AI provider settings (key encrypted), last selected solutions per connection, output language.
+Stored with XrmToolBox `SettingsManager`: thresholds, sensitive dictionary, Microsoft prefixes, Microsoft tables that always get T05/T07, placeholder names, include system columns, AI provider settings (key encrypted), last selected solutions per connection, output language.
 
 ### 5.8 Help & promotion
 - "Help" button opens the documentation article on mustaphaamrani.com.

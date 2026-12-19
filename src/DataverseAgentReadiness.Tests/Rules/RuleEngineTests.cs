@@ -54,7 +54,7 @@ namespace DataverseAgentReadiness.Tests.Rules
         }
 
         [TestMethod]
-        public void MicrosoftTable_GetsOnlyIndexingAndQuickFindRules()
+        public void TechnicalMicrosoftTable_GetsIndexingAndQuickFindRulesOnlyWhenAlwaysIncluded()
         {
             var table = new TableInfo
             {
@@ -62,14 +62,23 @@ namespace DataverseAgentReadiness.Tests.Rules
                 SchemaName = "workqueue",
                 IsCustom = true,
                 IsManaged = true,
+                IsCustomizable = true,
+                IsValidForAdvancedFind = true,
+                IsUserOwned = true,
+                CanEnableSyncToExternalSearchIndex = true,
                 ChangeTrackingEnabled = false,
                 PrimaryNameAttribute = "name",
                 QuickFind = new QuickFindInfo { Exists = true, FindColumns = { "name" } }
             };
             var scan = new ScanResult { SearchStatus = SampleTables.SearchStatus, Tables = { table } };
 
-            CollectionAssert.AreEquivalent(new[] { "T05", "T07" }, RuleTester.RunAll(scan).ToArray());
+            Assert.AreEqual(0, RuleTester.RunAll(scan).Count);
             Assert.AreEqual(ComponentOrigin.Microsoft, table.Origin);
+
+            var settings = new RuleSettings { AlwaysIncludedMicrosoftTables = { "WorkQueue" } };
+            new RuleEngine(settings).Evaluate(scan);
+
+            CollectionAssert.AreEquivalent(new[] { "T05", "T07" }, scan.Findings.Select(f => f.RuleId).ToArray());
         }
 
         [TestMethod]

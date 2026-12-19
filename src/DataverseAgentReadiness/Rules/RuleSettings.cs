@@ -17,8 +17,13 @@ namespace DataverseAgentReadiness.Rules
         /// <summary>Prefixes of tables and columns shipped by Microsoft, in addition to the Microsoft publishers of the environment.</summary>
         public IList<string> MicrosoftPrefixes { get; set; } = new List<string>
         {
-            "adx", "msa", "msdyn", "msdynce", "msdynmkt", "msfp", "mspcat", "mspp"
+            "adx", "bot", "msa", "msdyn", "msdynce", "msdynmkt", "msfp", "mspcat", "mspp", "sa"
         };
+
+        /// <summary>
+        /// Logical names of Microsoft tables that always get T05 and T07, even when <see cref="TableScope"/> does not consider them user-facing.
+        /// </summary>
+        public IList<string> AlwaysIncludedMicrosoftTables { get; set; } = new List<string>();
 
         /// <summary>Default display names given by the maker portal; a trailing number is ignored.</summary>
         public IList<string> PlaceholderNames { get; set; } = new List<string> { "New column", "New table" };

@@ -4,7 +4,10 @@ using DataverseAgentReadiness.Model;
 
 namespace DataverseAgentReadiness.Rules
 {
-    /// <summary>C06: a potentially sensitive column is in the search index, or in the Quick Find view that feeds it.</summary>
+    /// <summary>
+    /// C06: a potentially sensitive column is in the search index, or in the Quick Find view that feeds it.
+    /// The Quick Find view is ignored when the table can never be indexed.
+    /// </summary>
     public sealed class C06SensitiveColumnSearchable : ColumnRule
     {
         /// <inheritdoc />
@@ -34,6 +37,7 @@ namespace DataverseAgentReadiness.Rules
         {
             var indexedTable = context.FindIndexedTable(table);
             if (indexedTable != null && indexedTable.IndexedColumns.Contains(column.LogicalName)) return "is in the Dataverse search index";
+            if (table.CanEnableSyncToExternalSearchIndex == false) return null;
 
             var quickFind = table.QuickFind;
             if (quickFind == null || !quickFind.FindColumns.Concat(quickFind.ViewColumns).Contains(column.LogicalName, StringComparer.OrdinalIgnoreCase))

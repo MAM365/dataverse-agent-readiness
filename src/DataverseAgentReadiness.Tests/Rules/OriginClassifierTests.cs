@@ -25,6 +25,10 @@ namespace DataverseAgentReadiness.Tests.Rules
         [DataRow("msdynce_botcontent", true, true, ComponentOrigin.Microsoft)]
         [DataRow("mspcat_catalogsubmissionfiles", true, true, ComponentOrigin.Microsoft)]
         [DataRow("msa_table", true, true, ComponentOrigin.Microsoft)]
+        [DataRow("sa_suggestedaction", true, true, ComponentOrigin.Microsoft)]
+        [DataRow("iconblobid", true, false, ComponentOrigin.Microsoft)]
+        [DataRow("msdyn_imageid", true, false, ComponentOrigin.Microsoft)]
+        [DataRow("bot_conversationtranscriptid", true, false, ComponentOrigin.Microsoft)]
         [DataRow("cto_invoice", true, true, ComponentOrigin.Managed)]
         [DataRow("mam_prj1", true, true, ComponentOrigin.Managed)]
         [DataRow("mam_prj1", true, false, ComponentOrigin.Customer)]
@@ -41,6 +45,20 @@ namespace DataverseAgentReadiness.Tests.Rules
             var publishers = new[] { new PublisherInfo { UniqueName = "x", FriendlyName = "Microsoft Something New", Prefix = "msnew" } };
 
             Assert.AreEqual(ComponentOrigin.Microsoft, new OriginClassifier(new string[0], publishers).Classify("msnew_table", true, true));
+        }
+
+        [TestMethod]
+        [DataRow(true, ComponentOrigin.Microsoft)]
+        [DataRow(false, ComponentOrigin.Customer)]
+        public void Classify_PrefixOfNoPublisher_IsMicrosoftOnlyWhenManaged(bool isManaged, ComponentOrigin expected)
+        {
+            Assert.AreEqual(expected, new OriginClassifier(new string[0], Publishers).Classify("zzz_table", true, isManaged));
+        }
+
+        [TestMethod]
+        public void Classify_WithoutPublishers_KeepsUnknownManagedPrefixAsManaged()
+        {
+            Assert.AreEqual(ComponentOrigin.Managed, new OriginClassifier(new string[0], null).Classify("cto_invoice", true, true));
         }
 
         [TestMethod]

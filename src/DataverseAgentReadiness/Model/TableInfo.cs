@@ -33,6 +33,15 @@ namespace DataverseAgentReadiness.Model
         /// <summary>True when the table can be customized (writes are allowed only then).</summary>
         public bool IsCustomizable { get; set; }
 
+        /// <summary>True when the table is shown in Advanced Find.</summary>
+        public bool IsValidForAdvancedFind { get; set; }
+
+        /// <summary>True for the intersect table of a many-to-many relationship.</summary>
+        public bool IsIntersect { get; set; }
+
+        /// <summary>True when rows are owned by users or teams (ownership type <c>UserOwned</c>).</summary>
+        public bool IsUserOwned { get; set; }
+
         /// <summary>Change tracking setting, null when not returned.</summary>
         public bool? ChangeTrackingEnabled { get; set; }
 
