@@ -9,6 +9,11 @@
   <ItemGroup>
     <Reference Include="System.ComponentModel.Composition" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Fixtures\searchstatus-webapi.json" LogicalName="searchstatus-webapi.json" />
   </ItemGroup>
 
   <ItemGroup>

@@ -5,3 +5,8 @@ TestResults/
 .vs/
 *.user
 *.suo
+
+# Private planning documents
+/ROADMAP-Dataverse-Agent-Readiness.md
+/PROMPT-Coding-Agent.md
+/samples/

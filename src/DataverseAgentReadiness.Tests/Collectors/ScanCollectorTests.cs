@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DataverseAgentReadiness.Collectors;
+using DataverseAgentReadiness.Model;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace DataverseAgentReadiness.Tests.Collectors
+{
+    [TestClass]
+    public class ScanCollectorTests
+    {
+        private static readonly Guid TableA = new Guid("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        private static readonly Guid TableB = new Guid("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+
+        private sealed class FakeMetadata : IMetadataCollector
+        {
+            public Guid FailingId { get; set; }
+            public int ReceivedLanguage { get; private set; }
+            public ISet<Guid> AllTableIds { get; set; }
+            public int AllTableIdsCalls { get; private set; }
+            public int GetTableCalls { get; private set; }
+
+            public ISet<Guid> GetAllTableIds()
+            {
+                AllTableIdsCalls++;
+                return AllTableIds ?? throw new InvalidOperationException("List denied");
+            }
+
+            public EnvironmentInfo GetEnvironment() => new EnvironmentInfo { OrganizationName = "org", BaseLanguageCode = 1036 };
+
+            public TableInfo GetTable(Guid metadataId, int baseLanguageCode)
+            {
+                ReceivedLanguage = baseLanguageCode;
+                GetTableCalls++;
+                if (metadataId == FailingId || (AllTableIds != null && !AllTableIds.Contains(metadataId))) throw new InvalidOperationException("Access denied");
+                return new TableInfo { MetadataId = metadataId, LogicalName = "t_" + metadataId.ToString().Substring(0, 1) };
+            }
+        }
+
+        private sealed class FakeQuickFind : IQuickFindCollector
+        {
+            public QuickFindInfo GetQuickFind(string tableLogicalName) => new QuickFindInfo { Exists = true, ViewName = "QF " + tableLogicalName };
+        }
+
+        private sealed class FakeSearch : ISearchStatusCollector
+        {
+            public bool Fail { get; set; }
+
+            public SearchStatusInfo GetSearchStatus()
+            {
+                if (Fail) throw new FormatException("bad json");
+                return new SearchStatusInfo { Status = SearchProvisioningStatus.Provisioned };
+            }
+        }
+
+        [TestMethod]
+        public void Collect_ReturnsEnvironmentSearchStatusAndTables()
+        {
+            var metadata = new FakeMetadata();
+            var result = new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch()).Collect(new[] { TableA, TableB }, null, null);
+
+            Assert.AreEqual("org", result.Environment.OrganizationName);
+            Assert.AreEqual(SearchProvisioningStatus.Provisioned, result.SearchStatus.Status);
+            Assert.AreEqual(2, result.Tables.Count);
+            Assert.AreEqual("QF t_a", result.Tables[0].QuickFind.ViewName);
+            Assert.AreEqual(1036, metadata.ReceivedLanguage);
+            Assert.AreEqual(0, result.Issues.Count);
+        }
+
+        [TestMethod]
+        public void Collect_FailingTable_IsRecordedAndScanContinues()
+        {
+            var metadata = new FakeMetadata { FailingId = TableA, AllTableIds = new HashSet<Guid> { TableA, TableB } };
+            var result = new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch()).Collect(new[] { TableA, TableB }, null, null);
+
+            Assert.AreEqual(1, result.Tables.Count);
+            Assert.AreEqual("t_b", result.Tables[0].LogicalName);
+            Assert.AreEqual(TableA.ToString(), result.Issues.Single().Scope);
+            Assert.AreEqual("Access denied", result.Issues.Single().Message);
+            Assert.AreEqual(2, result.RequestedTableCount);
+            Assert.AreEqual(0, result.MissingTableCount);
+        }
+
+        [TestMethod]
+        public void Collect_ComponentsWithoutTable_AreCountedOnceAndExcludedFromTheTotal()
+        {
+            var metadata = new FakeMetadata { AllTableIds = new HashSet<Guid> { TableA, TableB } };
+            var ids = new[] { TableA, Guid.NewGuid(), Guid.NewGuid(), TableB, Guid.NewGuid() };
+            var result = new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch()).Collect(ids, null, null);
+
+            CollectionAssert.AreEqual(new[] { "t_a", "t_b" }, result.Tables.Select(t => t.LogicalName).ToArray());
+            Assert.AreEqual(2, result.RequestedTableCount);
+            Assert.AreEqual(3, result.MissingTableCount);
+            Assert.AreEqual(0, result.Issues.Count);
+            Assert.AreEqual(1, metadata.AllTableIdsCalls);
+            Assert.AreEqual(3, metadata.GetTableCalls);
+        }
+
+        [TestMethod]
+        public void Collect_ListOfAllTablesFails_ReportsEachFailingTable()
+        {
+            var metadata = new FakeMetadata { FailingId = TableA };
+            var result = new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch()).Collect(new[] { TableA, TableB }, null, null);
+
+            Assert.AreEqual(1, result.Tables.Count);
+            Assert.AreEqual(0, result.MissingTableCount);
+            CollectionAssert.AreEqual(new[] { "List denied", "Access denied" }, result.Issues.Select(i => i.Message).ToArray());
+        }
+
+        [TestMethod]
+        public void Collect_WithoutFailure_DoesNotReadTheListOfAllTables()
+        {
+            var metadata = new FakeMetadata();
+            new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch()).Collect(new[] { TableA, TableB }, null, null);
+
+            Assert.AreEqual(0, metadata.AllTableIdsCalls);
+        }
+
+        [TestMethod]
+        public void Collect_FailingSearchStatus_IsRecordedAndScanContinues()
+        {
+            var result = new ScanCollector(new FakeMetadata(), new FakeQuickFind(), new FakeSearch { Fail = true }).Collect(new[] { TableA }, null, null);
+
+            Assert.IsNull(result.SearchStatus);
+            Assert.AreEqual(1, result.Tables.Count);
+            Assert.AreEqual("searchstatus", result.Issues.Single().Scope);
+        }
+
+        [TestMethod]
+        public void Collect_Cancellation_StopsBeforeNextTable()
+        {
+            var calls = 0;
+            var result = new ScanCollector(new FakeMetadata(), new FakeQuickFind(), new FakeSearch())
+                .Collect(new[] { TableA, TableB }, null, () => ++calls > 1);
+
+            Assert.IsTrue(result.WasCancelled);
+            Assert.AreEqual(1, result.Tables.Count);
+        }
+
+        [TestMethod]
+        public void Collect_ReportsProgressForEachTable()
+        {
+            var progress = new List<int>();
+            new ScanCollector(new FakeMetadata(), new FakeQuickFind(), new FakeSearch())
+                .Collect(new[] { TableA, TableB, TableA }, (percent, message) => progress.Add(percent), null);
+
+            CollectionAssert.AreEqual(new[] { 0, 50 }, progress);
+        }
+    }
+}

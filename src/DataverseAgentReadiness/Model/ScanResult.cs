@@ -1,0 +1,46 @@
+using System;
+using System.Collections.Generic;
+
+namespace DataverseAgentReadiness.Model
+{
+    /// <summary>Everything collected by one scan. Later milestones add findings and scores.</summary>
+    public sealed class ScanResult
+    {
+        /// <summary>Organization information.</summary>
+        public EnvironmentInfo Environment { get; set; }
+
+        /// <summary>Dataverse search status; null when it could not be read (see <see cref="Issues"/>).</summary>
+        public SearchStatusInfo SearchStatus { get; set; }
+
+        /// <summary>Collected tables.</summary>
+        public IList<TableInfo> Tables { get; set; } = new List<TableInfo>();
+
+        /// <summary>Number of table components of the solutions that match no table of the environment; they are not scanned.</summary>
+        public int MissingTableCount { get; set; }
+
+        /// <summary>Number of existing tables requested; higher than <see cref="Tables"/> when the scan was cancelled or a table failed.</summary>
+        public int RequestedTableCount { get; set; }
+
+        /// <summary>Items that could not be collected; the scan continues past them.</summary>
+        public IList<CollectionIssue> Issues { get; set; } = new List<CollectionIssue>();
+
+        /// <summary>True when the user cancelled before all tables were collected.</summary>
+        public bool WasCancelled { get; set; }
+
+        /// <summary>UTC start time.</summary>
+        public DateTime StartedOnUtc { get; set; }
+
+        /// <summary>Collection duration.</summary>
+        public TimeSpan Duration { get; set; }
+    }
+
+    /// <summary>Something that could not be collected, with the reason ("Not evaluated").</summary>
+    public sealed class CollectionIssue
+    {
+        /// <summary>What failed, e.g. a table logical name or "searchstatus".</summary>
+        public string Scope { get; set; }
+
+        /// <summary>Error message.</summary>
+        public string Message { get; set; }
+    }
+}

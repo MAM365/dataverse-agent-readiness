@@ -1,0 +1,243 @@
+# Dataverse Agent Readiness - Functional & Technical Specification
+
+| Item | Value |
+|---|---|
+| Product | Dataverse Agent Readiness (XrmToolBox tool) |
+| Version of this spec | 1.0 - 2026-12-05 |
+| Owner | Mustapha Amrani (mustaphaamrani.com) |
+| License | MIT, open source on GitHub |
+| Target release | v1.0 public in the XrmToolBox Tool Library |
+
+Legend used in this document: **[VERIFIED]** = checked against Microsoft / XrmToolBox documentation on 2026-12-05. **[TO VERIFY]** = the implementer must confirm against the official reference before coding. Never invent an API, property or message name.
+
+---
+
+## 1. Problem statement
+
+Copilot Studio agents, Microsoft 365 Copilot and other AI agents increasingly answer questions over Dataverse data. Their answer quality depends heavily on metadata quality:
+
+- Microsoft documents that **descriptions, synonyms and glossary terms** improve generated responses when Dataverse tables are used as a knowledge source, and gives the example of a cryptic column `cr_123_abc` that needs a description to be understood. [VERIFIED - learn.microsoft.com/microsoft-copilot-studio/knowledge-add-dataverse]
+- Dataverse knowledge relies on **Dataverse search**, whose index is driven by each table's **Quick Find view** and table settings. [VERIFIED - learn.microsoft.com/power-platform/admin/configure-relevance-search-organization]
+
+In real projects, most custom tables and columns have no description, display names mirror schema names, choice values are undocumented, and sensitive columns are sometimes indexed for search without anyone noticing. No existing XrmToolBox tool measures this "AI readiness" (Metadata Document Generator and Attribute Editor document or edit metadata, but do not score it or fix it with AI).
+
+## 2. Goal
+
+Give makers, functional consultants and architects a **score per table and per environment** that answers: *"Is this Dataverse data understandable and safely usable by an AI agent?"*, with **actionable findings** and an **assisted fix** (AI-generated descriptions reviewed by a human, written back to an unmanaged solution).
+
+## 3. Target users
+
+| Persona | Need |
+|---|---|
+| Functional consultant / maker | Know which tables to improve before adding them as agent knowledge |
+| Solution architect | Environment-wide readiness report for a design review or a go-live gate |
+| Governance / CoE lead | Detect sensitive columns exposed to search, track progress over time |
+| Copilot Studio agent builder | Check that knowledge-source tables have synonyms and glossary terms |
+
+## 4. Scope
+
+### 4.1 In scope v1.0
+1. Connect via the standard XrmToolBox connection.
+2. Select scope: one or more solutions, or a manual table selection. Default: unmanaged solutions' custom tables.
+3. Scan table, column and choice metadata, Quick Find view, Dataverse search status, and Copilot knowledge configuration (when the tables exist).
+4. Compute scores (table, solution, environment) and list findings with severity and remediation text.
+5. Export report: self-contained HTML, CSV and JSON.
+6. Assisted fix: generate table and column descriptions with an LLM (user-provided endpoint and key), review in a grid, write accepted values to Dataverse inside a chosen unmanaged solution, then publish.
+
+### 4.2 Out of scope v1.0 (backlog)
+- Creating/updating synonyms and glossary terms (read-only in v1.0; write in v1.2).
+- Modifying Quick Find views or table settings (we only recommend).
+- Analysing record data quality (empty values, duplicates).
+- Multi-environment comparison and trend history (v1.3).
+- CLI / pipeline mode (v2).
+
+## 5. Functional requirements
+
+### 5.1 Main screen layout
+- **Toolbar**: Load solutions · Scan · Generate descriptions · Apply · Export · Settings · Help (link to blog article).
+- **Left panel**: scope selector (solutions list with checkboxes, then tables tree with checkboxes and search box). Options: include system (non-custom) columns yes/no (default no), include managed tables yes/no (default yes for scan, writes always blocked on non-customizable items).
+- **Center grid "Tables"**: Table display name, logical name, score (0-100 with color band), # findings High/Medium/Low, Dataverse search status, used as agent knowledge yes/no.
+- **Bottom/right grid "Findings"** for the selected table: Rule ID, Severity, Object (table/column/option), Message, Remediation, Fixable (yes/no).
+- **Tab "Fix"**: review grid for AI suggestions (see 5.5).
+- Status bar: environment name, scan duration, environment score.
+
+All Dataverse calls run asynchronously using XrmToolBox `WorkAsync` so the UI never freezes; long scans show progress per table and can be cancelled.
+
+### 5.2 Data collected (read-only)
+
+| Data | API | Status |
+|---|---|---|
+| Solutions and their components | Query `solution` and `solutioncomponent` (componenttype 1 = Entity, 2 = Attribute) | [TO VERIFY component type codes] |
+| Table metadata | `RetrieveEntityRequest` with `EntityFilters.Entity | EntityFilters.Attributes` per selected table (avoid `RetrieveAllEntities` with attributes: too heavy) | [VERIFIED standard SDK] |
+| Table properties | `EntityMetadata.Description`, `DisplayName`, `SchemaName`, `IsCustomEntity`, `IsManaged`, `IsCustomizable`, `ChangeTrackingEnabled`, `CanEnableSyncToExternalSearchIndex` | [TO VERIFY exact property names on EntityMetadata] |
+| Column properties | `AttributeMetadata.Description`, `DisplayName`, `SchemaName`, `AttributeType`, `IsCustomAttribute`, `IsManaged`, `IsCustomizable`, `IsSecured`, `IsValidForRead`, `AttributeOf` (skip virtual/child columns) | [VERIFIED standard SDK] |
+| Choice values | `PicklistAttributeMetadata.OptionSet.Options[].Label / Description`, same for `MultiSelectPicklist`, `State`, `Status`, `Boolean` | [VERIFIED standard SDK] |
+| Quick Find view | `savedquery` where `returnedtypecode = <table>` and `querytype = 4`; parse `fetchxml` (filter conditions with `value="{0}"` = Find columns) and `layoutxml` (View columns) | [TO VERIFY parsing rules on a real org] |
+| Dataverse search status | Web API function `searchstatus` (GET, no parameters), called through `CrmServiceClient.ExecuteCrmWebRequest` ([Learn](https://learn.microsoft.com/dotnet/api/microsoft.xrm.tooling.connector.crmserviceclient.executecrmwebrequest)) because the SDK message failed on a real environment ("Expected non-empty Guid."). Only OAuth, client secret and certificate connections are supported; other types are reported as "Not evaluated". The `response` property is a JSON string containing: `value.status` (notprovisioned / provisioninginprogress / provisioned), `value.entitystatusresults[]` with `entitylogicalname`, `entitystatus`, `searchableindexedfieldinfomap` | [VERIFIED - learn.microsoft.com/power-apps/developer/data-platform/search/statistics-status] |
+| Search index size | SDK message `searchstatistics` (`storagesizeinbytes`, `documentcount`) - informational only | [VERIFIED] |
+| Agent knowledge sources | Table `dvtablesearch` (name, description, searchtype, knowledgeconfig) and child `dvtablesearchentity` | [VERIFIED table exists; TO VERIFY column holding the table logical name on dvtablesearchentity] |
+| Synonyms | Table `copilotsynonyms`: `columnlogicalname`, `synonyms`, `description`, lookup `skillentity` -> `dvtablesearchentity` | [VERIFIED] |
+| Glossary | Table `copilotglossaryterm`: `term`, `description`, lookup `skill` -> `dvtablesearch` | [VERIFIED] |
+
+If a Copilot table (`dvtablesearch`, `copilotsynonyms`, `copilotglossaryterm`) does not exist or is not readable in the environment, the K-rules are marked "Not applicable" and the knowledge sub-score is excluded (weights redistributed). Never fail the scan for that reason.
+
+Language handling: read `Label.UserLocalizedLabel` first, then the `LocalizedLabels` entry matching the organization base language (`organization.languagecode`). Report which language was evaluated.
+
+### 5.3 Rules catalog v1.0
+
+Severity points: High = 10, Medium = 5, Low = 2, Info = 0.
+"In-scope column" = custom column (or all columns if "include system columns" is ticked), valid for read, not a child/virtual helper column (`AttributeOf` empty), excluding `*_base` money columns and system audit columns (createdon, modifiedby, versionnumber, etc.).
+
+**Table rules**
+
+| ID | Rule | Severity | Fixable |
+|---|---|---|---|
+| T01 | Table description is empty | High | AI |
+| T02 | Table description shorter than 30 characters or equal to the display name | Medium | AI |
+| T03 | Table display name looks technical (equals schema name, contains publisher prefix, underscores, or `[a-z]+\d+` pattern) | Medium | Manual |
+| T04 | Change tracking disabled (required for Dataverse search) | High | Manual |
+| T05 | Table not indexed by Dataverse search (absent from `searchstatus` results) while Dataverse search is provisioned | Medium | Manual |
+| T06 | `CanEnableSyncToExternalSearchIndex` = false (table can never be indexed) | Info | - |
+| T07 | Quick Find view has no Find column other than the primary name | Medium | Manual |
+| T08 | Quick Find Find columns include unsupported types (only text, multiline text, lookup and choice are searchable; others are ignored) | Low | Manual |
+| T09 | Dataverse search not provisioned in the environment (environment-level finding, reported once) | High | Manual |
+
+**Column rules**
+
+| ID | Rule | Severity | Fixable |
+|---|---|---|---|
+| C01 | Column description empty | Medium (High if the table is used as agent knowledge) | AI |
+| C02 | Column description shorter than 20 characters or equal to its display name | Low | AI |
+| C03 | Column display name looks technical (same heuristics as T03) | Medium | Manual |
+| C04 | Numeric, decimal, money or code-like text column (name contains code/id/num/ref) without description | High | AI |
+| C05 | Choice column: one or more options have an empty description | Low | AI (v1.1) |
+| C06 | Potentially sensitive column indexed by Dataverse search: `IsSecured` = true OR name matches the sensitive dictionary (email, phone, mobile, birth, ssn, nationalid, passport, iban, bic, salary, password, token, secret, health, religion...) AND present in `searchableindexedfieldinfomap` or Quick Find columns | High (governance) | Manual |
+
+**Knowledge rules** (only for tables referenced by a `dvtablesearch` record)
+
+| ID | Rule | Severity | Fixable |
+|---|---|---|---|
+| K01 | Knowledge source (`dvtablesearch`) has an empty or short (<50 chars) description | Medium | Manual (v1.2: AI) |
+| K02 | Table used as knowledge has custom columns without any `copilotsynonyms` row | Low | v1.2 |
+| K03 | Knowledge source has zero glossary terms (`copilotglossaryterm`) | Low | v1.2 |
+
+The sensitive-name dictionary and all thresholds must be configurable in Settings (JSON file in the XrmToolBox settings folder) and documented in the README.
+
+### 5.4 Scoring model
+
+Per table, each sub-score is 0-100, then weighted:
+
+| Sub-score | Weight | Computation |
+|---|---|---|
+| Description coverage | 40 | % of in-scope columns passing C01/C02/C04, with C04 columns counting double |
+| Table description | 10 | 100 if T01 and T02 pass, 50 if only T02 fails, 0 otherwise |
+| Naming quality | 15 | % of table + in-scope columns passing T03/C03 |
+| Search readiness | 20 | 25 points each for T04, T05, T07, T08 passing (N/A if T09 fails: sub-score = 0) |
+| Knowledge enrichment | 15 | Only if table is used as knowledge: average of K01/K02/K03 pass (100/0). Otherwise excluded and weights renormalised |
+
+Governance cap: if any C06 finding exists, the table score is capped at 60 and flagged with a shield icon, whatever the other sub-scores.
+
+Bands: 0-49 red "Not ready", 50-74 orange "Partially ready", 75-100 green "Agent ready".
+Solution / environment score = average of table scores weighted by number of in-scope columns.
+
+### 5.5 Assisted fix (AI generation)
+
+1. User selects findings with Fixable = AI (or "select all fixable" for a table).
+2. Settings must contain: provider type (Azure OpenAI or OpenAI-compatible endpoint), endpoint URL, deployment/model name, API key, output language (default: org base language), max tokens. The key is stored encrypted with Windows DPAPI (`ProtectedData`, CurrentUser scope), never in plain text, never logged.
+3. Prompt context sent per table (batched, one call per table, max 40 columns per call): table display/schema name and existing description, for each column: display name, schema name, type, choice labels, target table for lookups, existing description. **No record data is sent by default.** Optional opt-in "include up to 3 sample values per column" with a warning dialog, disabled for C06 columns.
+4. Expected LLM output: strict JSON `{ "table": {"description": "..."}, "columns": [{"logicalName": "...", "description": "..."}] }`, validated; invalid JSON = retry once then report error. Descriptions: 1-2 sentences, max 250 characters, business language, no invented business rules, mention unit/format for numbers and dates when inferable, start with what the column represents.
+5. Review grid: Object, Current description, Suggested description (editable), Accept checkbox (default unchecked). Bulk accept/reject.
+6. Apply: user must pick a target **unmanaged solution** (dropdown, mandatory). For each accepted item: `UpdateEntityRequest` / `UpdateAttributeRequest` with only the `Description` label changed (base language LCID, keep other languages), `SolutionUniqueName` = chosen solution, `MergeLabels = true`. Skip items where `IsCustomizable` is false and report them. Then one `PublishXmlRequest` for the touched tables. [TO VERIFY: retrieve-then-update pattern so no other metadata property is overwritten]
+7. Confirmation dialog before Apply showing count of changes and target solution. Log of applied changes exported to CSV.
+8. Rescan the touched tables automatically and show score delta ("Score 42 -> 81").
+
+### 5.6 Exports
+- **HTML**: single self-contained file (inline CSS, no external calls), header with environment name/URL, date, tool version, environment score, scores per table, findings table filterable by severity (vanilla JS), "Generated with Dataverse Agent Readiness - mustaphaamrani.com" footer link.
+- **CSV**: one row per finding (Environment, Table, Object, RuleId, Severity, Message, Remediation).
+- **JSON**: full scan result model (stable schema, versioned `schemaVersion: "1.0"`) to enable future CLI/pipeline and trend features.
+
+### 5.7 Settings
+Stored with XrmToolBox `SettingsManager`: thresholds, sensitive dictionary, include system columns, AI provider settings (key encrypted), last selected solutions per connection, output language.
+
+### 5.8 Help & promotion
+- "Help" button opens the documentation article on mustaphaamrani.com.
+- About box: author, version, GitHub link, blog link.
+- No telemetry in v1.0.
+
+## 6. Non-functional requirements
+
+| Area | Requirement |
+|---|---|
+| Safety | Read-only by default. Writes only through the Fix tab after explicit confirmation, into an unmanaged solution, on customizable components only |
+| Performance | Scan of 50 custom tables in under 2 minutes on a standard environment; metadata retrieved per table; one `searchstatus` call per scan |
+| Resilience | Any rule that fails (permission, missing table) is reported as "Not evaluated" with the reason; the scan continues |
+| Permissions | Works with System Customizer for scanning; writing requires rights to customize and publish. Document minimum privileges in README |
+| Privacy | No record data leaves the environment unless the user opts in; API key encrypted; no telemetry |
+| Localisation | UI in English v1.0; labels read in org base language |
+| Accessibility | Keyboard navigation in grids, color bands always paired with text |
+| Compatibility | Latest XrmToolBox; Dataverse online (v9.2). On-premises not supported |
+
+## 7. Technical design
+
+### 7.1 Stack [VERIFIED 2026-12-05]
+- **.NET Framework 4.8**, C#, Windows Forms.
+- NuGet dev reference: **`XrmToolBoxPackage`** (latest 1.2026.9.78, targets net48, brings `Microsoft.CrmSdk.CoreAssemblies` >= 9.0.2.59, `Newtonsoft.Json`, `MscrmTools.Xrm.Connection`, `Microsoft.Extensions.AI`).
+- Plugin base: `PluginControlBase` + MEF export class implementing `PluginBase` with `[Export(typeof(IXrmToolBoxPlugin))]` and `ExportMetadata` (Name, Description, SmallImageBase64 32x32, BigImageBase64 80x80, BackgroundColor, PrimaryFontColor, SecondaryFontColor). Optionally implement `IGitHubPlugin`, `IHelpPlugin`, `IAboutPlugin`. [TO VERIFY current interface names in the template]
+- LLM calls: plain `HttpClient` + `Newtonsoft.Json` against the chat-completions REST API (Azure OpenAI or OpenAI-compatible). Do not ship extra AI SDK assemblies in v1.0 to avoid version conflicts with XrmToolBox. [TO VERIFY whether XrmToolBox now exposes a shared AI configuration that could be reused]
+- HTML report: embedded template resource + string replacement, no external libraries.
+
+### 7.2 Solution structure
+```
+/src
+  DataverseAgentReadiness/            (XrmToolBox plugin, net48)
+    Plugin.cs                          MEF export + metadata
+    MainControl.cs                     PluginControlBase UI
+    Collectors/                        MetadataCollector, QuickFindCollector, SearchStatusCollector, KnowledgeCollector
+    Model/                             ScanResult, TableInfo, ColumnInfo, Finding, Score (pure POCOs)
+    Rules/                             IRule, one class per rule (T01..K03), RuleEngine
+    Scoring/                           ScoreCalculator
+    Ai/                                ILlmClient, AzureOpenAiClient, PromptBuilder, ResponseParser
+    Fix/                               MetadataWriter (Update + Publish)
+    Export/                            HtmlExporter, CsvExporter, JsonExporter, Templates/report.html
+    Settings/                          PluginSettings, SecretProtector (DPAPI)
+  DataverseAgentReadiness.Tests/      (MSTest or xUnit, net48)
+/docs                                  README assets, screenshots, rules.md
+/nuget                                 .nuspec
+.github/workflows/build.yml            build + test + pack on tag
+```
+Rules, scoring, prompt building and parsing must be **pure and unit-testable** without a Dataverse connection (collectors map SDK metadata into the Model POCOs).
+
+### 7.3 Packaging & publishing [VERIFIED - XrmToolBox docs]
+- Publish a NuGet package: required metadata id, version (= assembly version), title, authors, iconUrl (own icon, mandatory, not the XrmToolBox one), projectUrl (GitHub repo), summary/description, releaseNotes, tags containing "XrmToolBox" (e.g. `XrmToolBox Dataverse AI Copilot Governance Metadata`).
+- Dependency on `XrmToolBox` (minimum version targeted), NOT on `XrmToolBoxPackage`.
+- Files under `lib\<framework>\Plugins\`; only own assemblies, no CRM SDK assemblies. [TO VERIFY framework folder name used by current tools, e.g. net48 vs net462, by inspecting a recently published tool's nupkg]
+- After NuGet indexing, register the tool on the XrmToolBox portal with the package id; an admin validates it (a few days).
+
+### 7.4 Quality gates
+- Unit tests: every rule with pass/fail fixtures; scoring with renormalisation; parser with valid/invalid LLM JSON; Quick Find fetchxml/layoutxml parsing with real samples.
+- Manual test plan on a trial environment with: a "bad" sample solution (no descriptions, cryptic names, secured columns in Quick Find), a "good" one, and one table added as Dataverse knowledge in Copilot Studio.
+- GitHub Actions on windows-latest: restore, build Release, test, pack on tag `v*`.
+
+## 8. Acceptance criteria v1.0
+1. Scanning the "bad" sample solution produces at least one finding for each rule T01-T08, C01-C06, K01-K03 and a red score.
+2. Applying AI descriptions on 20 columns updates only the Description labels, inside the chosen unmanaged solution, publishes, and the rescan shows the C01 findings resolved.
+3. No write happens without the confirmation dialog; non-customizable components are skipped and listed.
+4. HTML report opens offline and matches the on-screen scores.
+5. The tool installs from the XrmToolBox Tool Library and runs on a clean XrmToolBox install.
+6. README covers install, permissions, rules, scoring, privacy, AI setup, and links to the blog.
+
+## 9. Open questions
+1. Exact column on `dvtablesearchentity` that stores the table logical name (verify in the entity reference).
+2. Whether XrmToolBox exposes shared AI settings since it depends on `Microsoft.Extensions.AI`.
+3. Framework folder convention in current Tool Library packages.
+4. Final tool name and icon (check name availability in the Tool Library and on NuGet).
+
+## 10. References
+- Copilot Studio - Dataverse as knowledge: https://learn.microsoft.com/microsoft-copilot-studio/knowledge-add-dataverse
+- Configure Dataverse search: https://learn.microsoft.com/power-platform/admin/configure-relevance-search-organization
+- Dataverse search status & statistics: https://learn.microsoft.com/power-apps/developer/data-platform/search/statistics-status
+- dvtablesearch: https://learn.microsoft.com/power-apps/developer/data-platform/reference/entities/dvtablesearch
+- copilotsynonyms: https://learn.microsoft.com/power-apps/developer/data-platform/reference/entities/copilotsynonyms
+- copilotglossaryterm: https://learn.microsoft.com/power-apps/developer/data-platform/reference/entities/copilotglossaryterm
+- XrmToolBoxPackage: https://www.nuget.org/packages/XrmToolBoxPackage/
+- XrmToolBox wiki (plugin development & distribution): https://github.com/MscrmTools/XrmToolBox/wiki

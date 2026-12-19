@@ -5,7 +5,16 @@ An open-source [XrmToolBox](https://www.xrmtoolbox.com/) tool that answers one q
 
 It scans table, column and choice metadata, Quick Find views, Dataverse search and Copilot knowledge configuration. It scores readiness per table, solution and environment, lists actionable findings, and can generate missing descriptions with an LLM. Generated descriptions are reviewed by a human and written to an unmanaged solution.
 
-> **Status:** early development (milestone M0, solution skeleton). Nothing is scanned yet.
+> **Status:** early development (milestone M1). The tool reads metadata (tables, columns, choices, Quick Find views, Dataverse search status) and shows a plain-text summary. Scoring and result grids come next.
+
+## Try the current build
+1. Connect to an environment, then click **Load solutions**.
+2. Tick one or more solutions and click **Collect**. To stop a long run, click **Cancel** in the toolbar: the current table is finished and the tables already collected are shown.
+3. The summary lists, for each table: its description, change tracking, Dataverse search settings, custom columns and their descriptions, the Quick Find Find and View columns, and the columns in the search index. Anything that could not be read is listed under "Not evaluated". Solution components that match no existing table are only counted.
+
+The Dataverse search status needs an OAuth, client secret or certificate connection.
+
+Minimum privileges for reading: System Customizer should be enough. This still needs to be confirmed on a trial environment.
 
 ## Install
 Coming soon from the XrmToolBox Tool Library.

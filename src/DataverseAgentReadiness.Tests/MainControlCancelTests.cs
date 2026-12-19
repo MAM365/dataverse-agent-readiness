@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.ExceptionServices;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Messages;
+using Microsoft.Xrm.Sdk.Metadata;
+using Microsoft.Xrm.Sdk.Query;
+using XrmToolBox.Extensibility;
+
+namespace DataverseAgentReadiness.Tests
+{
+    /// <summary>
+    /// Runs the real control and the real XrmToolBox worker against a fake Dataverse service.
+    /// </summary>
+    [TestClass]
+    public class MainControlCancelTests
+    {
+        private const int TableCount = 200;
+
+        private int tablesRead;
+
+        [TestMethod]
+        public void Cancel_StopsTheScanAndKeepsThePartialResult()
+        {
+            RunInUiThread(() =>
+            {
+                var logFolder = Path.Combine(Path.GetTempPath(), "DataverseAgentReadiness.Tests");
+                Directory.CreateDirectory(logFolder);
+                Paths.OverrideRootPath(logFolder);
+
+                using (var form = new Form())
+                using (var control = new MainControl())
+                {
+                    form.Controls.Add(control);
+                    Assert.AreNotEqual(IntPtr.Zero, form.Handle);
+                    control.CreateControl();
+                    Assert.AreNotEqual(IntPtr.Zero, control.Handle);
+                    control.UpdateConnection(CreateService(), null, string.Empty, null);
+
+                    var toolbar = control.Controls.OfType<ToolStrip>().Single();
+                    var load = toolbar.Items["tsbLoadSolutions"];
+                    var collect = toolbar.Items["tsbCollect"];
+                    var cancel = toolbar.Items["tsbCancel"];
+                    var summary = (TextBox)control.Controls.Find("txtSummary", true).Single();
+                    var solutions = (CheckedListBox)control.Controls.Find("lstSolutions", true).Single();
+
+                    load.PerformClick();
+                    PumpUntil(() => collect.Enabled);
+                    Assert.IsFalse(cancel.Enabled);
+
+                    solutions.SetItemChecked(0, true);
+                    collect.PerformClick();
+                    Assert.IsTrue(cancel.Enabled);
+                    Assert.IsFalse(collect.Enabled);
+                    PumpUntil(() => Volatile.Read(ref tablesRead) >= 3);
+
+                    cancel.PerformClick();
+                    Assert.IsFalse(cancel.Enabled);
+                    cancel.PerformClick();
+                    PumpUntil(() => collect.Enabled);
+
+                    var readAtEnd = Volatile.Read(ref tablesRead);
+                    Assert.IsTrue(readAtEnd < TableCount, "The scan was not stopped.");
+                    StringAssert.Contains(summary.Text, "Tables collected: " + readAtEnd + " of " + TableCount + " (cancelled, partial result)");
+                    StringAssert.Contains(summary.Text, "Dataverse search: not provisioned in this environment");
+                    Assert.IsFalse(control.Controls.ContainsKey("informationPanel"), "The progress panel is still displayed.");
+                    Assert.IsFalse(cancel.Enabled);
+                }
+            });
+        }
+
+        private FakeOrganizationService CreateService()
+        {
+            return new FakeOrganizationService { OnQuery = AnswerQuery, OnExecute = AnswerTable };
+        }
+
+        private static IEnumerable<Entity> AnswerQuery(QueryExpression query)
+        {
+            switch (query.EntityName)
+            {
+                case "solution":
+                    return new[] { new Entity("solution", Guid.NewGuid()) { ["friendlyname"] = "Sample" } };
+                case "solutioncomponent":
+                    return Enumerable.Range(0, TableCount).Select(i => new Entity("solutioncomponent") { ["objectid"] = Guid.NewGuid() });
+                case "organization":
+                    return new[] { new Entity("organization") { ["name"] = "org", ["languagecode"] = 1033, ["isexternalsearchindexenabled"] = false } };
+                default:
+                    return new Entity[0];
+            }
+        }
+
+        private OrganizationResponse AnswerTable(OrganizationRequest request)
+        {
+            Thread.Sleep(20);
+            var number = Interlocked.Increment(ref tablesRead);
+            Assert.IsInstanceOfType(request, typeof(RetrieveEntityRequest));
+            return new RetrieveEntityResponse { Results = { ["EntityMetadata"] = new EntityMetadata { LogicalName = "cr123_table" + number } } };
+        }
+
+        private static void PumpUntil(Func<bool> condition)
+        {
+            var stopwatch = Stopwatch.StartNew();
+            while (!condition())
+            {
+                if (stopwatch.Elapsed > TimeSpan.FromSeconds(30)) Assert.Fail("Timed out.");
+                Application.DoEvents();
+                Thread.Sleep(5);
+            }
+        }
+
+        private static void RunInUiThread(Action action)
+        {
+            ExceptionDispatchInfo error = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception ex)
+                {
+                    error = ExceptionDispatchInfo.Capture(ex);
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            error?.Throw();
+        }
+    }
+}
