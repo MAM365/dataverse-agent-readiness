@@ -69,6 +69,7 @@ namespace DataverseAgentReadiness.Tests
                     Assert.IsTrue(readAtEnd < TableCount, "The scan was not stopped.");
                     StringAssert.Contains(summary.Text, "Tables collected: " + readAtEnd + " of " + TableCount + " (cancelled, partial result)");
                     StringAssert.Contains(summary.Text, "Dataverse search: not provisioned in this environment");
+                    StringAssert.Contains(summary.Text, "T09 High");
                     Assert.IsFalse(control.Controls.ContainsKey("informationPanel"), "The progress panel is still displayed.");
                     Assert.IsFalse(cancel.Enabled);
                 }

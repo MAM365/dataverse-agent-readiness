@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace DataverseAgentReadiness.Model
 {
-    /// <summary>Everything collected by one scan. Later milestones add findings and scores.</summary>
+    /// <summary>Everything collected by one scan, with the findings of the rules.</summary>
     public sealed class ScanResult
     {
         /// <summary>Organization information.</summary>
@@ -11,6 +11,12 @@ namespace DataverseAgentReadiness.Model
 
         /// <summary>Dataverse search status; null when it could not be read (see <see cref="Issues"/>).</summary>
         public SearchStatusInfo SearchStatus { get; set; }
+
+        /// <summary>Publishers of the environment; null when they could not be read.</summary>
+        public IList<PublisherInfo> Publishers { get; set; }
+
+        /// <summary>Findings of the rules; filled by the rule engine.</summary>
+        public IList<Finding> Findings { get; set; } = new List<Finding>();
 
         /// <summary>Collected tables.</summary>
         public IList<TableInfo> Tables { get; set; } = new List<TableInfo>();

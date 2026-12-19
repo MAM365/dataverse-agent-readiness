@@ -68,6 +68,7 @@ All Dataverse calls run asynchronously using XrmToolBox `WorkAsync` so the UI ne
 | Data | API | Status |
 |---|---|---|
 | Solutions and their components | Query `solution` and `solutioncomponent` (componenttype 1 = Entity, 2 = Attribute) | [TO VERIFY component type codes] |
+| Publishers | Query `publisher` (`uniquename`, `friendlyname`, `customizationprefix`), used to recognise Microsoft components | [VERIFIED - learn.microsoft.com/power-apps/developer/data-platform/reference/entities/publisher] |
 | Table metadata | `RetrieveEntityRequest` with `EntityFilters.Entity | EntityFilters.Attributes` per selected table (avoid `RetrieveAllEntities` with attributes: too heavy) | [VERIFIED standard SDK] |
 | Table properties | `EntityMetadata.Description`, `DisplayName`, `SchemaName`, `IsCustomEntity`, `IsManaged`, `IsCustomizable`, `ChangeTrackingEnabled`, `CanEnableSyncToExternalSearchIndex` | [TO VERIFY exact property names on EntityMetadata] |
 | Column properties | `AttributeMetadata.Description`, `DisplayName`, `SchemaName`, `AttributeType`, `IsCustomAttribute`, `IsManaged`, `IsCustomizable`, `IsSecured`, `IsValidForRead`, `AttributeOf` (skip virtual/child columns) | [VERIFIED standard SDK] |
@@ -86,7 +87,16 @@ Language handling: read `Label.UserLocalizedLabel` first, then the `LocalizedLab
 ### 5.3 Rules catalog v1.0
 
 Severity points: High = 10, Medium = 5, Low = 2, Info = 0.
-"In-scope column" = custom column (or all columns if "include system columns" is ticked), valid for read, not a child/virtual helper column (`AttributeOf` empty), excluding `*_base` money columns and system audit columns (createdon, modifiedby, versionnumber, etc.).
+"In-scope column" = column that does not come from Microsoft (or all columns if "include system columns" is ticked), valid for read, not a child/virtual helper column (`AttributeOf` empty), not the primary key, excluding `*_base` money columns and system audit columns (createdon, modifiedby, versionnumber, etc.).
+
+**Origin of tables and columns.** Many Microsoft tables are reported as custom and managed, so each table and column is classified; the first match wins:
+1. Not custom: **Microsoft**.
+2. Custom and unmanaged: **Customer**.
+3. Managed without a publisher prefix in its name (e.g. `aaduser`): **Microsoft**.
+4. Managed with the prefix of a Microsoft publisher or of the configurable prefix list: **Microsoft**.
+5. Other managed: **Managed** (ISV, or the customer's own solution deployed as managed).
+
+All rules apply to Customer and Managed tables. On Microsoft tables, only T05 and T07 apply, plus C06 on every readable column and C01-C05 on columns that do not come from Microsoft. AI fixes are offered only on customizable components.
 
 **Table rules**
 
@@ -94,12 +104,12 @@ Severity points: High = 10, Medium = 5, Low = 2, Info = 0.
 |---|---|---|---|
 | T01 | Table description is empty | High | AI |
 | T02 | Table description shorter than 30 characters or equal to the display name | Medium | AI |
-| T03 | Table display name looks technical (equals schema name, contains publisher prefix, underscores, or `[a-z]+\d+` pattern) | Medium | Manual |
+| T03 | Table display name looks technical (equals schema name, contains an underscore, or is a single word followed by a number such as "prj1") or is a default placeholder such as "New table" (configurable list) | Medium | Manual |
 | T04 | Change tracking disabled (required for Dataverse search) | High | Manual |
-| T05 | Table not indexed by Dataverse search (absent from `searchstatus` results) while Dataverse search is provisioned | Medium | Manual |
+| T05 | Table not indexed by Dataverse search (absent from `searchstatus` results) while Dataverse search is provisioned. Skipped when T06 applies; "Not evaluated" when search is not provisioned or its status is unknown | Medium | Manual |
 | T06 | `CanEnableSyncToExternalSearchIndex` = false (table can never be indexed) | Info | - |
 | T07 | Quick Find view has no Find column other than the primary name | Medium | Manual |
-| T08 | Quick Find Find columns include unsupported types (only text, multiline text, lookup and choice are searchable; others are ignored) | Low | Manual |
+| T08 | Quick Find Find columns include unsupported types (only text, multiline text, lookup and choice, including status and status reason, are searchable; others are ignored). Currency columns are not reported because Microsoft recommends adding them | Low | Manual |
 | T09 | Dataverse search not provisioned in the environment (environment-level finding, reported once) | High | Manual |
 
 **Column rules**
@@ -108,10 +118,10 @@ Severity points: High = 10, Medium = 5, Low = 2, Info = 0.
 |---|---|---|---|
 | C01 | Column description empty | Medium (High if the table is used as agent knowledge) | AI |
 | C02 | Column description shorter than 20 characters or equal to its display name | Low | AI |
-| C03 | Column display name looks technical (same heuristics as T03) | Medium | Manual |
-| C04 | Numeric, decimal, money or code-like text column (name contains code/id/num/ref) without description | High | AI |
+| C03 | Column display name looks technical or is a default placeholder such as "New column" (same heuristics as T03) | Medium | Manual |
+| C04 | Numeric, decimal, money or code-like text column (name contains the whole word code, id, num, number, ref or reference) without description | High | AI |
 | C05 | Choice column: one or more options have an empty description | Low | AI (v1.1) |
-| C06 | Potentially sensitive column indexed by Dataverse search: `IsSecured` = true OR name matches the sensitive dictionary (email, phone, mobile, birth, ssn, nationalid, passport, iban, bic, salary, password, token, secret, health, religion...) AND present in `searchableindexedfieldinfomap` or Quick Find columns | High (governance) | Manual |
+| C06 | Potentially sensitive column indexed by Dataverse search, checked on every readable column including system columns: `IsSecured` = true OR name matches the sensitive dictionary (email, phone, mobile, birth, ssn, nationalid, passport, iban, bic, salary, password, token, secret, health, religion...) AND present in `searchableindexedfieldinfomap` or Quick Find columns; the message tells the two cases apart. Names are the schema and display names; words of 4 letters or fewer must match a whole word | High (governance) | Manual |
 
 **Knowledge rules** (only for tables referenced by a `dvtablesearch` record)
 

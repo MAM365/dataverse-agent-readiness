@@ -15,16 +15,22 @@ namespace DataverseAgentReadiness.Collectors
         private readonly IMetadataCollector metadata;
         private readonly IQuickFindCollector quickFind;
         private readonly ISearchStatusCollector searchStatus;
+        private readonly IPublisherCollector publishers;
 
         /// <summary>Creates the collector.</summary>
-        public ScanCollector(IMetadataCollector metadata, IQuickFindCollector quickFind, ISearchStatusCollector searchStatus)
+        public ScanCollector(
+            IMetadataCollector metadata,
+            IQuickFindCollector quickFind,
+            ISearchStatusCollector searchStatus,
+            IPublisherCollector publishers)
         {
             this.metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
             this.quickFind = quickFind ?? throw new ArgumentNullException(nameof(quickFind));
             this.searchStatus = searchStatus ?? throw new ArgumentNullException(nameof(searchStatus));
+            this.publishers = publishers ?? throw new ArgumentNullException(nameof(publishers));
         }
 
-        /// <summary>Collects the environment, the search status and every requested table.</summary>
+        /// <summary>Collects the environment, the search status, the publishers and every requested table.</summary>
         /// <param name="tableIds">Metadata ids of the tables to collect.</param>
         /// <param name="reportProgress">Called before each table with (percent, message); may be null.</param>
         /// <param name="isCancellationRequested">Polled before each table; may be null.</param>
@@ -36,6 +42,7 @@ namespace DataverseAgentReadiness.Collectors
 
             result.Environment = metadata.GetEnvironment();
             result.SearchStatus = Try(result, DataverseConstants.SearchStatusMessage, () => searchStatus.GetSearchStatus());
+            result.Publishers = Try(result, "Publishers", () => publishers.GetPublishers());
 
             CollectTables(result, ids, reportProgress, isCancellationRequested);
 
@@ -63,6 +70,8 @@ namespace DataverseAgentReadiness.Collectors
                 {
                     var table = metadata.GetTable(id, result.Environment.BaseLanguageCode);
                     table.QuickFind = Try(result, table.LogicalName + " (Quick Find view)", () => quickFind.GetQuickFind(table.LogicalName));
+                    if (table.QuickFind?.Error != null)
+                        result.Issues.Add(new CollectionIssue { Scope = table.LogicalName + " (Quick Find view)", Message = table.QuickFind.Error });
                     result.Tables.Add(table);
                 }
                 catch (Exception ex)

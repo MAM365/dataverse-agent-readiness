@@ -43,6 +43,24 @@ namespace DataverseAgentReadiness.Tests.Ui
         }
 
         [TestMethod]
+        public void Format_ShowsOriginAndFindingsBySeverity()
+        {
+            var scan = new ScanResult();
+            scan.Tables.Add(new TableInfo { LogicalName = "cr123_project", Origin = ComponentOrigin.Customer });
+            scan.Findings.Add(new Finding { RuleId = "T09", Severity = Severity.High, Message = "No search." });
+            scan.Findings.Add(new Finding { RuleId = "C02", Severity = Severity.Low, TableLogicalName = "cr123_project", ColumnLogicalName = "cr123_name", Message = "Too short." });
+            scan.Findings.Add(new Finding { RuleId = "T01", Severity = Severity.High, TableLogicalName = "cr123_project", Message = "Empty." });
+
+            var text = ScanSummaryFormatter.Format(scan);
+
+            StringAssert.Contains(text, "Tables by origin: Customer 1");
+            StringAssert.Contains(text, "Findings by rule: C02 1, T01 1, T09 1");
+            StringAssert.Contains(text, "  T09 High: No search.");
+            StringAssert.Contains(text, "cr123_project -  - Customer");
+            Assert.IsTrue(text.IndexOf("T01 High: Empty.") < text.IndexOf("C02 Low cr123_name: Too short."));
+        }
+
+        [TestMethod]
         public void Format_MissingTables_AreReportedOnceAsACount()
         {
             var text = ScanSummaryFormatter.Format(new ScanResult { MissingTableCount = 139 });

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -6,7 +7,7 @@ using DataverseAgentReadiness.Model;
 namespace DataverseAgentReadiness.Ui
 {
     /// <summary>
-    /// Formats collected data as plain text so the collectors can be checked before the result grids exist. Pure.
+    /// Formats collected data and findings as plain text so they can be checked before the result grids exist. Pure.
     /// </summary>
     public static class ScanSummaryFormatter
     {
@@ -22,11 +23,13 @@ namespace DataverseAgentReadiness.Ui
                 + " in " + scan.Duration.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s");
             if (scan.MissingTableCount > 0)
                 text.AppendLine("Excluded: " + scan.MissingTableCount + " solution component(s) that match no existing table");
+            AppendFindingTotals(text, scan);
             text.AppendLine();
 
+            var findingsByTable = scan.Findings.ToLookup(f => f.TableLogicalName);
             foreach (var table in scan.Tables.OrderBy(t => t.LogicalName))
             {
-                AppendTable(text, table, scan.SearchStatus);
+                AppendTable(text, table, scan.SearchStatus, findingsByTable[table.LogicalName]);
             }
 
             if (scan.Issues.Any())
@@ -46,10 +49,10 @@ namespace DataverseAgentReadiness.Ui
             return search.Status + " (" + search.RawStatus + "), " + search.Tables.Count + " table(s) indexed";
         }
 
-        private static void AppendTable(StringBuilder text, TableInfo table, SearchStatusInfo search)
+        private static void AppendTable(StringBuilder text, TableInfo table, SearchStatusInfo search, IEnumerable<Finding> findings)
         {
             text.AppendLine(table.LogicalName + " - " + table.DisplayName.Text
-                + (table.IsCustom ? " [custom]" : string.Empty) + (table.IsManaged ? " [managed]" : string.Empty));
+                + (table.IsCustom ? " [custom]" : string.Empty) + (table.IsManaged ? " [managed]" : string.Empty) + " - " + table.Origin);
             text.AppendLine("  Description: " + (table.Description.IsEmpty ? "(empty)" : table.Description.Text));
             text.AppendLine("  Change tracking: " + FormatBool(table.ChangeTrackingEnabled)
                 + " | Can be indexed: " + FormatBool(table.CanEnableSyncToExternalSearchIndex)
@@ -87,7 +90,26 @@ namespace DataverseAgentReadiness.Ui
             else
                 text.AppendLine("  Search index: " + (search == null ? "not evaluated" : "not indexed"));
 
+            var orderedFindings = findings.OrderByDescending(f => f.Severity).ThenBy(f => f.RuleId).ThenBy(f => f.ColumnLogicalName).ToList();
+            text.AppendLine("  Findings: " + orderedFindings.Count);
+            foreach (var finding in orderedFindings)
+            {
+                text.AppendLine("    " + finding.RuleId + " " + finding.Severity
+                    + (finding.ColumnLogicalName == null ? string.Empty : " " + finding.ColumnLogicalName) + ": " + finding.Message);
+            }
+
             text.AppendLine();
+        }
+
+        private static void AppendFindingTotals(StringBuilder text, ScanResult scan)
+        {
+            text.AppendLine("Tables by origin: "
+                + string.Join(", ", scan.Tables.GroupBy(t => t.Origin).OrderBy(g => g.Key).Select(g => g.Key + " " + g.Count())));
+            text.AppendLine("Findings: " + scan.Findings.Count);
+            text.AppendLine("Findings by rule: "
+                + string.Join(", ", scan.Findings.GroupBy(f => f.RuleId).OrderBy(g => g.Key).Select(g => g.Key + " " + g.Count())));
+            foreach (var finding in scan.Findings.Where(f => f.TableLogicalName == null))
+                text.AppendLine("  " + finding.RuleId + " " + finding.Severity + ": " + finding.Message);
         }
 
         private static string FormatBool(bool? value) => value.HasValue ? (value.Value ? "yes" : "no") : "n/a";

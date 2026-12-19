@@ -5,6 +5,7 @@ using System.Linq;
 using DataverseAgentReadiness.Collectors;
 using DataverseAgentReadiness.Collectors.Dataverse;
 using DataverseAgentReadiness.Model;
+using DataverseAgentReadiness.Rules;
 using DataverseAgentReadiness.Ui;
 using Microsoft.Xrm.Tooling.Connector;
 using XrmToolBox.Extensibility;
@@ -12,7 +13,7 @@ using XrmToolBox.Extensibility;
 namespace DataverseAgentReadiness
 {
     /// <summary>
-    /// Main user interface. Milestone M1: load solutions, collect metadata and show a text summary.
+    /// Main user interface. Milestone M2: load solutions, collect metadata, run the rules and show a text summary.
     /// </summary>
     public partial class MainControl : PluginControlBase
     {
@@ -113,12 +114,15 @@ namespace DataverseAgentReadiness
                     var collector = new ScanCollector(
                         new DataverseMetadataCollector(Service),
                         new DataverseQuickFindCollector(Service),
-                        new DataverseSearchStatusCollector(Service, new CrmServiceClientWebApi(GetServiceClient())));
+                        new DataverseSearchStatusCollector(Service, new CrmServiceClientWebApi(GetServiceClient())),
+                        new DataversePublisherCollector(Service));
 
-                    args.Result = collector.Collect(
+                    var result = collector.Collect(
                         tableIds,
                         (percent, message) => worker.ReportProgress(percent, message),
                         () => worker.CancellationPending);
+                    new RuleEngine(new RuleSettings()).Evaluate(result);
+                    args.Result = result;
                 },
                 ProgressChanged = args =>
                 {
@@ -136,8 +140,8 @@ namespace DataverseAgentReadiness
 
                     var scan = (ScanResult)args.Result;
                     txtSummary.Text = ScanSummaryFormatter.Format(scan);
-                    LogInfo("Collected {0} of {1} tables in {2}; {3} item(s) not evaluated; cancelled: {4}.",
-                        scan.Tables.Count, scan.RequestedTableCount, scan.Duration, scan.Issues.Count, scan.WasCancelled);
+                    LogInfo("Collected {0} of {1} tables in {2}; {3} finding(s); {4} item(s) not evaluated; cancelled: {5}.",
+                        scan.Tables.Count, scan.RequestedTableCount, scan.Duration, scan.Findings.Count, scan.Issues.Count, scan.WasCancelled);
                 }
             });
         }

@@ -43,6 +43,16 @@ namespace DataverseAgentReadiness.Tests.Collectors
             public QuickFindInfo GetQuickFind(string tableLogicalName) => new QuickFindInfo { Exists = true, ViewName = "QF " + tableLogicalName };
         }
 
+        private sealed class FakePublishers : IPublisherCollector
+        {
+            public IList<PublisherInfo> GetPublishers() => new[] { new PublisherInfo { UniqueName = "MAMLAB", Prefix = "mam" } };
+        }
+
+        private sealed class BrokenQuickFind : IQuickFindCollector
+        {
+            public QuickFindInfo GetQuickFind(string tableLogicalName) => new QuickFindInfo { Exists = true, Error = "bad xml" };
+        }
+
         private sealed class FakeSearch : ISearchStatusCollector
         {
             public bool Fail { get; set; }
@@ -58,12 +68,13 @@ namespace DataverseAgentReadiness.Tests.Collectors
         public void Collect_ReturnsEnvironmentSearchStatusAndTables()
         {
             var metadata = new FakeMetadata();
-            var result = new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch()).Collect(new[] { TableA, TableB }, null, null);
+            var result = new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch(), new FakePublishers()).Collect(new[] { TableA, TableB }, null, null);
 
             Assert.AreEqual("org", result.Environment.OrganizationName);
             Assert.AreEqual(SearchProvisioningStatus.Provisioned, result.SearchStatus.Status);
             Assert.AreEqual(2, result.Tables.Count);
             Assert.AreEqual("QF t_a", result.Tables[0].QuickFind.ViewName);
+            Assert.AreEqual("mam", result.Publishers.Single().Prefix);
             Assert.AreEqual(1036, metadata.ReceivedLanguage);
             Assert.AreEqual(0, result.Issues.Count);
         }
@@ -72,7 +83,7 @@ namespace DataverseAgentReadiness.Tests.Collectors
         public void Collect_FailingTable_IsRecordedAndScanContinues()
         {
             var metadata = new FakeMetadata { FailingId = TableA, AllTableIds = new HashSet<Guid> { TableA, TableB } };
-            var result = new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch()).Collect(new[] { TableA, TableB }, null, null);
+            var result = new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch(), new FakePublishers()).Collect(new[] { TableA, TableB }, null, null);
 
             Assert.AreEqual(1, result.Tables.Count);
             Assert.AreEqual("t_b", result.Tables[0].LogicalName);
@@ -87,7 +98,7 @@ namespace DataverseAgentReadiness.Tests.Collectors
         {
             var metadata = new FakeMetadata { AllTableIds = new HashSet<Guid> { TableA, TableB } };
             var ids = new[] { TableA, Guid.NewGuid(), Guid.NewGuid(), TableB, Guid.NewGuid() };
-            var result = new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch()).Collect(ids, null, null);
+            var result = new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch(), new FakePublishers()).Collect(ids, null, null);
 
             CollectionAssert.AreEqual(new[] { "t_a", "t_b" }, result.Tables.Select(t => t.LogicalName).ToArray());
             Assert.AreEqual(2, result.RequestedTableCount);
@@ -101,7 +112,7 @@ namespace DataverseAgentReadiness.Tests.Collectors
         public void Collect_ListOfAllTablesFails_ReportsEachFailingTable()
         {
             var metadata = new FakeMetadata { FailingId = TableA };
-            var result = new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch()).Collect(new[] { TableA, TableB }, null, null);
+            var result = new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch(), new FakePublishers()).Collect(new[] { TableA, TableB }, null, null);
 
             Assert.AreEqual(1, result.Tables.Count);
             Assert.AreEqual(0, result.MissingTableCount);
@@ -112,7 +123,7 @@ namespace DataverseAgentReadiness.Tests.Collectors
         public void Collect_WithoutFailure_DoesNotReadTheListOfAllTables()
         {
             var metadata = new FakeMetadata();
-            new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch()).Collect(new[] { TableA, TableB }, null, null);
+            new ScanCollector(metadata, new FakeQuickFind(), new FakeSearch(), new FakePublishers()).Collect(new[] { TableA, TableB }, null, null);
 
             Assert.AreEqual(0, metadata.AllTableIdsCalls);
         }
@@ -120,7 +131,7 @@ namespace DataverseAgentReadiness.Tests.Collectors
         [TestMethod]
         public void Collect_FailingSearchStatus_IsRecordedAndScanContinues()
         {
-            var result = new ScanCollector(new FakeMetadata(), new FakeQuickFind(), new FakeSearch { Fail = true }).Collect(new[] { TableA }, null, null);
+            var result = new ScanCollector(new FakeMetadata(), new FakeQuickFind(), new FakeSearch { Fail = true }, new FakePublishers()).Collect(new[] { TableA }, null, null);
 
             Assert.IsNull(result.SearchStatus);
             Assert.AreEqual(1, result.Tables.Count);
@@ -131,7 +142,7 @@ namespace DataverseAgentReadiness.Tests.Collectors
         public void Collect_Cancellation_StopsBeforeNextTable()
         {
             var calls = 0;
-            var result = new ScanCollector(new FakeMetadata(), new FakeQuickFind(), new FakeSearch())
+            var result = new ScanCollector(new FakeMetadata(), new FakeQuickFind(), new FakeSearch(), new FakePublishers())
                 .Collect(new[] { TableA, TableB }, null, () => ++calls > 1);
 
             Assert.IsTrue(result.WasCancelled);
@@ -139,10 +150,19 @@ namespace DataverseAgentReadiness.Tests.Collectors
         }
 
         [TestMethod]
+        public void Collect_UnreadableQuickFindView_IsRecordedAndTableIsKept()
+        {
+            var result = new ScanCollector(new FakeMetadata(), new BrokenQuickFind(), new FakeSearch(), new FakePublishers()).Collect(new[] { TableA }, null, null);
+
+            Assert.AreEqual(1, result.Tables.Count);
+            Assert.AreEqual("bad xml", result.Issues.Single().Message);
+        }
+
+        [TestMethod]
         public void Collect_ReportsProgressForEachTable()
         {
             var progress = new List<int>();
-            new ScanCollector(new FakeMetadata(), new FakeQuickFind(), new FakeSearch())
+            new ScanCollector(new FakeMetadata(), new FakeQuickFind(), new FakeSearch(), new FakePublishers())
                 .Collect(new[] { TableA, TableB, TableA }, (percent, message) => progress.Add(percent), null);
 
             CollectionAssert.AreEqual(new[] { 0, 50 }, progress);

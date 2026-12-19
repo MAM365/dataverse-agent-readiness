@@ -26,6 +26,9 @@ namespace DataverseAgentReadiness.Model
         /// <summary>True when the column comes from a managed solution.</summary>
         public bool IsManaged { get; set; }
 
+        /// <summary>Who it comes from; set by the rule engine.</summary>
+        public ComponentOrigin Origin { get; set; }
+
         /// <summary>True when the column can be customized (writes are allowed only then).</summary>
         public bool IsCustomizable { get; set; }
 

@@ -27,6 +27,13 @@ namespace DataverseAgentReadiness.Collectors
         ISet<Guid> GetAllTableIds();
     }
 
+    /// <summary>Reads the solution publishers.</summary>
+    public interface IPublisherCollector
+    {
+        /// <summary>Returns every publisher of the environment.</summary>
+        IList<PublisherInfo> GetPublishers();
+    }
+
     /// <summary>Reads the Quick Find view of a table.</summary>
     public interface IQuickFindCollector
     {
