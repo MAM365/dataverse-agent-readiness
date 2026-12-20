@@ -40,11 +40,11 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 
 ## Done in M5
 - Settings window. `SettingsManager` writes XML (the spec said JSON, corrected): `DataverseAgentReadiness.xml`, and one file per connection for the ticked solutions. Only values that differ from the defaults are stored. `TryLoad` returns false for a damaged file, so `SettingsStore` checks whether the file exists.
-- HTML, CSV and JSON reports (`Export` folder), from the scan shown on screen.
+- HTML, CSV and JSON reports (`Export` folder), from the scan shown on screen. The dialog opens in the Documents folder, and `.gitignore` excludes `AgentReadiness_*` reports.
 - Decisions by the owner: the sensitive column counter is split between indexed and non-indexed tables; the CSV repeats both counters on every row. C06 findings are unchanged.
 - Added after the live check: `Column` and `Fixability` in the CSV, and the knowledge source id of K02 in the JSON (null when the table is in several sources). Covered by unit tests.
 - The cap reason of C06 now reads "potentially sensitive columns (C06)", because the table may not be indexed.
-- Release build: 0 warnings. Tests: 307 passed.
+- Release build: 0 warnings. Tests: 308 passed.
 
 ## Left in M5
 - Push once the owner confirms, then check GitHub Actions.
@@ -91,6 +91,7 @@ Also checked: the HTML, CSV and JSON exports, the validation and **Restore defau
 - Ask before deviating from the spec, one question at a time. Never invent APIs: cite Microsoft Learn.
 - Never push without the owner's confirmation. Use the repository's local git email (GitHub noreply address).
 - `samples/` holds real environment exports. It is git-ignored and must never be committed.
+- Exported reports (`AgentReadiness_*.csv`, `.html`, `.json`) hold environment data and must never be committed. Stage files by name and check the list before each commit.
 
 ## Build and test
 ```

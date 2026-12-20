@@ -88,11 +88,23 @@ namespace DataverseAgentReadiness
             if (scan == null) return;
 
             var format = (ReportFormat)((ToolStripItem)sender).Tag;
-            var extension = ReportFile.GetExtension(format);
-            using (var dialog = new SaveFileDialog { FileName = ReportFile.GetName(scan, format), DefaultExt = extension, Filter = format.ToString().ToUpperInvariant() + " file|*." + extension })
+            using (var dialog = CreateExportDialog(scan, format))
             {
                 if (dialog.ShowDialog(this) == DialogResult.OK) Export(scan, format, dialog.FileName);
             }
+        }
+
+        /// <summary>Opens in the Documents folder: reports hold environment data and must not land in the last folder used, such as a repository.</summary>
+        internal static SaveFileDialog CreateExportDialog(ScanResult scan, ReportFormat format)
+        {
+            var extension = ReportFile.GetExtension(format);
+            return new SaveFileDialog
+            {
+                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                FileName = ReportFile.GetName(scan, format),
+                DefaultExt = extension,
+                Filter = format.ToString().ToUpperInvariant() + " file|*." + extension
+            };
         }
 
         private void Export(ScanResult scan, ReportFormat format, string path)

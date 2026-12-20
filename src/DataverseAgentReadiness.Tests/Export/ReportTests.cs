@@ -187,6 +187,17 @@ namespace DataverseAgentReadiness.Tests.Export
         }
 
         [TestMethod]
+        public void ExportDialog_OpensInTheDocumentsFolder()
+        {
+            using (var dialog = MainControl.CreateExportDialog(CreateScan(), ReportFormat.Csv))
+            {
+                Assert.AreEqual(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), dialog.InitialDirectory);
+                StringAssert.StartsWith(dialog.FileName, "AgentReadiness_Contoso_");
+                Assert.AreEqual("csv", dialog.DefaultExt);
+            }
+        }
+
+        [TestMethod]
         public void FileName_HasNoInvalidCharacter()
         {
             var scan = new ScanResult { Environment = new EnvironmentInfo { OrganizationName = "a/b:c" }, StartedOnUtc = new DateTime(2026, 1, 2, 3, 4, 0, DateTimeKind.Utc) };
