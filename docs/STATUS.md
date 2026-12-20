@@ -11,7 +11,7 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M3 Scoring and UI grids | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M4 Knowledge collector, K01-K03 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M5 Exports and settings | Done, pushed, checked in XrmToolBox, GitHub Actions green |
-| M6 AI descriptions, review and apply | Step 1 (generate and review) done, pushed, checked in XrmToolBox with Gemini. Step 2 (apply and publish) coded, not pushed: waiting for the live test on one column |
+| M6 AI descriptions, review and apply | Done, checked in XrmToolBox with Gemini: step 1 (generate and review) pushed, step 2 (apply and publish) live tests 1 to 3 passed, not pushed yet |
 | M7 Packaging, README, docs | Not started |
 
 ## Done in M2
@@ -61,11 +61,23 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 - Decisions by the owner: one `PublishXmlRequest` per changed table; the backup opens in the Documents folder and its name has only the date. `.gitignore` already covers it (`AgentReadiness_*.csv`).
 - After each update, every property of the definition is compared with the one read before. Only the description and the modification date may differ.
 - The **Default** solution is not offered as a target.
-- Release build: 0 warnings. Tests: 361 passed, with a simulated Dataverse. Nothing has been written to a real environment yet.
+- Release build: 0 warnings. Tests: 361 passed, with a simulated Dataverse.
+- Live test 1 passed on 2026-12-20, on the empty description of `mam_prj1.mam_ref_code` (Agent Readiness Samples, written to the solution of the scan):
+  - **Cancel** wrote nothing: the description was still empty in Power Apps.
+  - Backup file: 1 row, language 1033, old text empty, new text; no key and no environment address.
+  - Result: "Updated and published: 1". Environment 43 -> 50, `mam_prj1` 18 -> 31, findings on `mam_prj1` 16 -> 14 (C01 and C04 on `mam_ref_code`). Fix tab 7 -> 6 items.
+  - Power Apps: only the description changed (type, format, required level, search and form options unchanged). The solution still has 21 components: updating the column added nothing.
+  - C04 disappearing is expected: C04 only checks that a numeric or code-like column has a description (rules.md, SPEC 5.3). The column still counts double in the description sub-score.
+- Live test 2 passed on 2026-12-20: the 5 other items of `mam_prj1` (the table and 4 columns, one text edited by the owner) in one run.
+  - Result: "Updated and published: 5", the table published once. Environment 50 -> 66, `mam_prj1` 31 -> 60 (capped by C06), findings on `mam_prj1` 14 -> 8. Fix tab: 1 item left.
+  - Power Apps: only the descriptions changed (display and plural names, types and required levels unchanged). The solution still has 21 components.
+- Live test 3 passed on 2026-12-20: the existing text "Contract Title" of `mam_servicecontract.mam_newcolumn` replaced.
+  - **Select all empty** did not tick it and **Accept all new** was disabled: the owner ticked and accepted it by hand. The confirmation showed new: 0, replacing existing text: 1, and the backup kept "Contract Title".
+  - Result: "Updated and published: 1". `mam_servicecontract` 74 -> 74 (capped: not indexed). Only the description changed.
+  - A text changed in Power Apps after the scan ("Skipped") was not tried live; unit tests cover it.
 
-## Left in M6
-1. Live test on one empty column of `mam_prj1` only, then stop. Check that only its description changed, and what was added to the solution. Then the other columns, then the existing description on `mam_servicecontract`.
-2. Azure OpenAI and OpenAI are not tested with a real key.
+## Left after M6
+- Azure OpenAI and OpenAI are not tested with a real key.
 
 ## Reference numbers
 Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings and no knowledge source. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
@@ -83,6 +95,12 @@ With one classic-experience agent that uses `mam_servicecontract` as knowledge (
 | Agent Readiness Samples | 24 findings. `mam_servicecontract` 64, environment 38. K01 names the agent | 23 findings: no K01. `mam_servicecontract` 74 (capped: not indexed), environment 43 |
 
 The Details tab shows 1 agent source, with its description and synonyms, and 3 ignored `msft_` sources.
+
+**After the M6 live tests** (6 descriptions written on `mam_prj1`, 1 replaced on `mam_servicecontract`), checked on 2026-12-20 with the same agent. The numbers above were taken before these writes; the Default Solution numbers have not been taken again.
+
+| Scope | Expected result |
+|---|---|
+| Agent Readiness Samples | 14 findings: 8 on `mam_prj1` (1 High, 6 Medium, 1 Low) and 6 on `mam_servicecontract` (3 Medium, 1 Low, 2 Info: K02, K03). Environment 66, `mam_prj1` 60 (capped by C06), `mam_servicecontract` 74 (capped: not indexed) |
 
 M5, checked on 2026-12-20 with the same agent and a source description of 50 characters or more:
 
