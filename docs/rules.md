@@ -28,7 +28,7 @@ Only the tables business users work with, such as `account`, `contact` or `task`
 
 Source: [EntityMetadata reference](https://learn.microsoft.com/power-apps/developer/data-platform/webapi/reference/entitymetadata).
 
-The `AlwaysIncludedMicrosoftTables` setting lists the logical names of Microsoft tables that always get T05 and T07, even if they fail these tests. It is empty by default. T05 is still skipped for a table that can never be indexed.
+The "Microsoft tables" list in **Settings** holds the logical names of Microsoft tables that always get T05 and T07, even if they fail these tests. It is empty by default. T05 is still skipped for a table that can never be indexed.
 
 ## Table rules
 
@@ -86,7 +86,9 @@ Each table gets up to five sub-scores from 0 to 100, then a weighted average.
 - **Never indexable:** a table reported by T06 fails T05 in the score.
 - **Microsoft tables:** scored only when they have in-scope columns, with the rules that apply to them. The others show "Not scored".
 - **Environment score:** average of the table scores, weighted by their number of in-scope columns.
-- **Potentially sensitive columns exposed to search:** number of C06 findings on all tables, scored or not. It does not change the score.
+- **Potentially sensitive columns exposed to search:** number of C06 findings on tables indexed by Dataverse search.
+- **Potentially sensitive columns in Quick Find on non-indexed tables:** number of C06 findings on the other tables.
+- Both counters cover all tables, scored or not, and do not change the score. When the search status is unknown, one total is shown instead.
 
 ## Known limits
 **Microsoft tables (T05 and T07)**

@@ -14,6 +14,9 @@ namespace DataverseAgentReadiness
         /// <summary>Full URL of the GitHub repository.</summary>
         public const string GitHubUrl = "https://github.com/" + GitHubUserName + "/" + GitHubRepositoryName;
 
+        /// <summary>Website of the author, linked in the reports.</summary>
+        public const string WebsiteUrl = "https://mustaphaamrani.com";
+
         /// <summary>Page opened by the Help button: the README, until the documentation article is published.</summary>
         public const string HelpUrl = GitHubUrl + "#readme";
     }

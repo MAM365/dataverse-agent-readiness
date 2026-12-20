@@ -22,7 +22,7 @@ namespace DataverseAgentReadiness.Model
         NotIndexed,
         /// <summary>Dataverse search is not provisioned in the environment (T09).</summary>
         SearchNotProvisioned,
-        /// <summary>Potentially sensitive columns are exposed to search (C06).</summary>
+        /// <summary>The table has potentially sensitive columns in the search index or the Quick Find view (C06).</summary>
         SensitiveColumns
     }
 
@@ -53,7 +53,7 @@ namespace DataverseAgentReadiness.Model
         /// <summary>Description of the knowledge sources that use the table (K01); null when no agent uses it as knowledge.</summary>
         public double? Knowledge { get; set; }
 
-        /// <summary>Number of potentially sensitive columns exposed to search (C06), also counted when the table is not scored.</summary>
+        /// <summary>Number of potentially sensitive columns (C06), also counted when the table is not scored.</summary>
         public int SensitiveColumnCount { get; set; }
 
         /// <summary>Why the score was lowered to a cap; <see cref="ScoreCap.None"/> when it was not.</summary>
@@ -72,7 +72,13 @@ namespace DataverseAgentReadiness.Model
         /// <summary>Number of tables that have a score.</summary>
         public int ScoredTableCount { get; set; }
 
-        /// <summary>Number of potentially sensitive columns exposed to search (C06) on all tables, scored or not. Does not change the score.</summary>
+        /// <summary>Number of potentially sensitive columns (C06) on all tables, scored or not. Does not change the score.</summary>
         public int SensitiveColumnCount { get; set; }
+
+        /// <summary>Part of <see cref="SensitiveColumnCount"/> on tables that Dataverse search indexes; null when the search status is unknown.</summary>
+        public int? ExposedSensitiveColumnCount { get; set; }
+
+        /// <summary>Part of <see cref="SensitiveColumnCount"/> on tables that Dataverse search does not index; null when the search status is unknown.</summary>
+        public int? NonIndexedSensitiveColumnCount { get; set; }
     }
 }

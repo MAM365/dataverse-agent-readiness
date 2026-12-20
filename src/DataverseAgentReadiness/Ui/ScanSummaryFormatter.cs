@@ -26,7 +26,8 @@ namespace DataverseAgentReadiness.Ui
             if (scan.Score != null)
             {
                 text.AppendLine(ScoreFormatter.FormatEnvironment(scan));
-                text.AppendLine(ScoreFormatter.FormatSensitiveColumns(scan));
+                foreach (var line in ScoreFormatter.FormatSensitiveColumns(scan))
+                    text.AppendLine(line);
             }
 
             AppendFindingTotals(text, scan);

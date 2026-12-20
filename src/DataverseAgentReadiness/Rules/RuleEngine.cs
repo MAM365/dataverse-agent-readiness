@@ -45,6 +45,7 @@ namespace DataverseAgentReadiness.Rules
         {
             if (scan == null) throw new ArgumentNullException(nameof(scan));
 
+            scan.Settings = settings;
             Classify(scan);
             var context = new RuleContext(settings, scan.SearchStatus, scan.Knowledge);
 

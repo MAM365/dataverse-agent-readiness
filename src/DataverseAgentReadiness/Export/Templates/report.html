@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Dataverse Agent Readiness - {{Environment}}</title>
+<style>
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; color: #222; background: #fff; margin: 24px; line-height: 1.4; }
+h1 { font-size: 24px; margin: 0 0 4px; color: #005c9e; }
+h2 { font-size: 18px; margin: 28px 0 8px; }
+.meta { color: #555; margin: 0 0 16px; }
+.score { display: inline-block; font-size: 20px; font-weight: 600; padding: 8px 14px; margin: 0; }
+.partial { font-weight: 600; border-left: 4px solid #b45309; padding: 4px 10px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #ddd; padding: 5px 8px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+th { background: #f3f5f7; }
+.number { text-align: right; }
+.bandNotReady, .severityHigh { background: #ffcdd2; }
+.bandPartiallyReady, .severityMedium { background: #ffe0b2; }
+.bandAgentReady { background: #c8e6c9; }
+.filters { border: 0; padding: 0; margin: 0 0 8px; }
+.filters label { margin-right: 16px; }
+footer { margin-top: 32px; color: #555; }
+a { color: #005c9e; }
+@media print { .filters { display: none; } body { margin: 0; } }
+</style>
+</head>
+<body>
+<h1>Dataverse Agent Readiness</h1>
+<p class="meta">{{Environment}} &middot; {{Url}} &middot; {{Date}} &middot; version {{Version}}</p>
+{{Partial}}
+<p class="score {{Band}}">{{Score}}</p>
+<ul>{{Sensitive}}</ul>
+
+<h2>Tables ({{TableCount}})</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Table</th><th>Logical name</th><th>Score</th><th>Readiness</th><th>High</th><th>Medium</th><th>Low</th><th>Sensitive</th><th>Dataverse search</th><th>Agent knowledge</th><th>Capped because</th></tr></thead>
+<tbody>
+{{Tables}}</tbody>
+</table>
+</div>
+
+<h2>Findings ({{FindingCount}})</h2>
+<fieldset class="filters" id="filters" aria-label="Severities shown">
+{{Filters}}<span id="shown" role="status"></span>
+</fieldset>
+<div class="scroll">
+<table>
+<thead><tr><th>Severity</th><th>Rule</th><th>Table</th><th>Object</th><th>Message</th><th>Remediation</th></tr></thead>
+<tbody id="findings">
+{{Findings}}</tbody>
+</table>
+</div>
+
+<h2>Not evaluated</h2>
+{{NotEvaluated}}
+
+<footer>Generated with Dataverse Agent Readiness - <a href="{{Website}}">mustaphaamrani.com</a></footer>
+<script>
+(function () {
+  var filters = document.getElementById('filters');
+  var rows = document.getElementById('findings').rows;
+  function apply() {
+    var severities = {}, shown = 0, i;
+    var boxes = filters.querySelectorAll('input');
+    for (i = 0; i < boxes.length; i++) severities[boxes[i].value] = boxes[i].checked;
+    for (i = 0; i < rows.length; i++) {
+      var visible = severities[rows[i].getAttribute('data-severity')];
+      rows[i].style.display = visible ? '' : 'none';
+      if (visible) shown++;
+    }
+    document.getElementById('shown').textContent = shown + ' of ' + rows.length + ' shown';
+  }
+  filters.addEventListener('change', apply);
+  apply();
+})();
+</script>
+</body>
+</html>

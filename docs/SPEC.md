@@ -59,8 +59,8 @@ Give makers, functional consultants and architects a **score per table and per e
 - **Center grid "Tables"**: Table display name, logical name, score (0-100 with color band), # findings High/Medium/Low, Dataverse search status, used as agent knowledge yes/no.
 - **Bottom/right grid "Findings"** for the selected table: Rule ID, Severity, Object (table/column/option), Message, Remediation, Fixable (yes/no).
 - **Tab "Fix"**: review grid for AI suggestions (see 5.5).
-- Above the grids: environment score, sensitive column counter (see 5.4) and environment findings (T09).
-- Status bar: environment name, scan duration, environment score (marked as partial when the scan was cancelled), sensitive column counter.
+- Above the grids: environment score, sensitive column counters (see 5.4) and environment findings (T09).
+- Status bar: environment name, scan duration, environment score (marked as partial when the scan was cancelled), sensitive column counters.
 
 All Dataverse calls run asynchronously using XrmToolBox `WorkAsync` so the UI never freezes; long scans show progress per table and can be cancelled.
 
@@ -158,7 +158,11 @@ Governance cap: if any C06 finding exists, the table score is capped at 60 and f
 
 Search cap: if Dataverse search is not provisioned (T09 fails), or is provisioned but does not index the table (T05 fails, or T06 applies), the table score is capped at 74, so the table cannot be "Agent ready": Copilot Studio Dataverse knowledge requires Dataverse search ([Learn](https://learn.microsoft.com/microsoft-copilot-studio/knowledge-add-dataverse)). If both caps apply, the lowest wins. The table detail shows the reason of the cap.
 
-**Sensitive column counter.** "Potentially sensitive columns exposed to search: N" counts the C06 findings on all tables, scored or not. It does not change the score. It is shown above the grids and in the status bar, and included in every export.
+**Sensitive column counters.** They count the C06 findings on all tables, scored or not, and do not change the score:
+- "Potentially sensitive columns exposed to search: N": on tables indexed by Dataverse search.
+- "Potentially sensitive columns in Quick Find on non-indexed tables: N": on the other tables. Their columns would be indexed if the table was enabled for search.
+
+When the search status is unknown, the tool cannot tell them apart and shows one total instead. The counters are shown above the grids and in the status bar, and included in every export.
 
 Bands: 0-49 red "Not ready", 50-74 orange "Partially ready", 75-100 green "Agent ready".
 Solution / environment score = average of table scores weighted by number of in-scope columns. A table without in-scope columns has no weight.
@@ -175,9 +179,10 @@ Solution / environment score = average of table scores weighted by number of in-
 8. Rescan the touched tables automatically and show score delta ("Score 42 -> 81").
 
 ### 5.6 Exports
-- **HTML**: single self-contained file (inline CSS, no external calls), header with environment name/URL, date, tool version, environment score, sensitive column counter (see 5.4), scores per table, findings table filterable by severity (vanilla JS), "Generated with Dataverse Agent Readiness - mustaphaamrani.com" footer link.
-- **CSV**: one row per finding (Environment, Table, Object, RuleId, Severity, Message, Remediation), plus the sensitive column counter (its place in the file is to be decided in M5).
-- **JSON**: full scan result model (including the sensitive column counter, stable schema, versioned `schemaVersion: "1.0"`) to enable future CLI/pipeline and trend features.
+- **HTML**: single self-contained file (inline CSS, no external calls), header with environment name/URL, date, tool version, environment score, sensitive column counters (see 5.4), scores per table with the reason of a cap, findings table filterable by severity (vanilla JS), items not evaluated, "Generated with Dataverse Agent Readiness - mustaphaamrani.com" footer link. Every value is HTML-encoded.
+- **CSV**: one row per finding (Environment, Table, Object, RuleId, Severity, Message, Remediation, SensitiveColumnsExposedToSearch, SensitiveColumnsOnNonIndexedTables). The two counters are repeated on every row, so the file stays a plain table for Excel and Power BI; they are empty when the search status is unknown. A knowledge source finding is one row that lists the scanned tables of the source. UTF-8 with byte order mark, comma as separator; a cell that Excel could run as a formula starts with an apostrophe.
+- **JSON**: full scan result (including the sensitive column counters and the settings used, stable schema separate from the internal classes, versioned `schemaVersion: "1.0"`) to enable future CLI/pipeline and trend features.
+- A cancelled scan is marked as partial in the HTML and JSON reports and in every file name.
 
 ### 5.7 Settings
 Stored with XrmToolBox `SettingsManager`, which writes XML files in the XrmToolBox settings folder. Edited in the Settings window: thresholds (1 to 1000), sensitive words, code words, Microsoft prefixes, Microsoft tables that always get T05/T07, placeholder names, default knowledge descriptions. Only the values that differ from the defaults are stored. Remembered without the window: include system columns, and the solutions of the last scan per connection (one file per connection). A file that cannot be read is reported, the defaults are used, and the file is replaced only when the user saves the settings. Changes apply to the next scan.

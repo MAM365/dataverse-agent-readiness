@@ -50,6 +50,7 @@ namespace DataverseAgentReadiness.Tests
                     load.PerformClick();
                     PumpUntil(() => scan.Enabled);
                     Assert.IsFalse(cancel.Enabled);
+                    Assert.IsFalse(toolbar.Items["tsbExport"].Enabled);
 
                     solutions.SetItemChecked(0, true);
                     Assert.AreEqual("Tables: " + TableCount + " of " + TableCount + " selected", control.Controls.Find("lblTables", true).Single().Text);
@@ -74,6 +75,7 @@ namespace DataverseAgentReadiness.Tests
                     StringAssert.Contains(status, "Potentially sensitive columns exposed to search: 0");
                     Assert.IsFalse(control.Controls.ContainsKey("informationPanel"), "The progress panel is still displayed.");
                     Assert.IsFalse(cancel.Enabled);
+                    Assert.IsTrue(toolbar.Items["tsbExport"].Enabled);
                 }
             });
         }

@@ -12,6 +12,7 @@ namespace DataverseAgentReadiness.Ui
     {
         private readonly Label lblScore = CreateHeaderLabel("lblScore");
         private readonly Label lblSensitive = CreateHeaderLabel("lblSensitive");
+        private readonly Label lblSensitiveNotIndexed = CreateHeaderLabel("lblSensitiveNotIndexed");
         private readonly Label lblEnvironmentFindings = CreateHeaderLabel("lblEnvironmentFindings");
         private readonly DataGridView gridTables = CreateGrid("gridTables", "Tables");
         private readonly Label lblTable = new Label { Name = "lblTable", AutoSize = true, Dock = DockStyle.Top, Padding = new Padding(3, 5, 3, 5) };
@@ -49,14 +50,17 @@ namespace DataverseAgentReadiness.Ui
 
             var header = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(3) };
             lblScore.Font = new Font(Font.FontFamily, 14F, FontStyle.Bold);
-            lblSensitive.Font = new Font(Font.FontFamily, 10F, FontStyle.Bold);
-            header.Controls.AddRange(new Control[] { lblScore, lblSensitive, lblEnvironmentFindings });
+            lblSensitive.Font = lblSensitiveNotIndexed.Font = new Font(Font.FontFamily, 10F, FontStyle.Bold);
+            header.Controls.AddRange(new Control[] { lblScore, lblSensitive, lblSensitiveNotIndexed, lblEnvironmentFindings });
 
             Controls.Add(split);
             Controls.Add(header);
 
             gridTables.SelectionChanged += (sender, e) => ShowSelectedTable();
         }
+
+        /// <summary>The scan shown; null when a message is shown instead.</summary>
+        public ScanResult Scan => scan;
 
         /// <summary>Clears the results and shows a message instead.</summary>
         public void ShowMessage(string message)
@@ -72,6 +76,7 @@ namespace DataverseAgentReadiness.Ui
             lblScore.Text = message;
             lblScore.BackColor = Color.Empty;
             lblSensitive.Visible = false;
+            lblSensitiveNotIndexed.Visible = false;
             lblEnvironmentFindings.Visible = false;
         }
 
@@ -83,9 +88,13 @@ namespace DataverseAgentReadiness.Ui
 
             lblScore.Text = ScoreFormatter.FormatEnvironment(result);
             lblScore.BackColor = GetColor(result.Score.Band);
-            lblSensitive.Text = ScoreFormatter.FormatSensitiveColumns(result);
-            lblSensitive.BackColor = result.Score.SensitiveColumnCount > 0 ? GetColor(ScoreBand.NotReady) : Color.Empty;
+            var sensitive = ScoreFormatter.FormatSensitiveColumns(result);
+            lblSensitive.Text = sensitive[0];
+            lblSensitive.BackColor = (result.Score.ExposedSensitiveColumnCount ?? result.Score.SensitiveColumnCount) > 0 ? GetColor(ScoreBand.NotReady) : Color.Empty;
             lblSensitive.Visible = true;
+            lblSensitiveNotIndexed.Text = sensitive.Count > 1 ? sensitive[1] : string.Empty;
+            lblSensitiveNotIndexed.BackColor = result.Score.NonIndexedSensitiveColumnCount > 0 ? GetColor(ScoreBand.PartiallyReady) : Color.Empty;
+            lblSensitiveNotIndexed.Visible = sensitive.Count > 1;
 
             var environmentFindings = result.Findings.Where(f => f.IsEnvironment).ToList();
             lblEnvironmentFindings.Text = string.Join(Environment.NewLine, environmentFindings.Select(f => f.RuleId + " " + f.Severity + ": " + f.Message));
@@ -128,7 +137,7 @@ namespace DataverseAgentReadiness.Ui
             AddTextColumn(gridTables, "Medium", 55);
             AddTextColumn(gridTables, "Low", 45);
 
-            var shieldColumn = new DataGridViewImageColumn { HeaderText = string.Empty, ToolTipText = "Sensitive columns exposed to search", Width = 24, Resizable = DataGridViewTriState.False };
+            var shieldColumn = new DataGridViewImageColumn { HeaderText = string.Empty, ToolTipText = "Potentially sensitive columns (C06)", Width = 24, Resizable = DataGridViewTriState.False };
             shieldColumn.DefaultCellStyle.NullValue = null;
             gridTables.Columns.Add(shieldColumn);
 

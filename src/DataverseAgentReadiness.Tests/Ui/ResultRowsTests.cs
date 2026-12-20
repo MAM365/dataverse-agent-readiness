@@ -57,7 +57,7 @@ namespace DataverseAgentReadiness.Tests.Ui
             var scan = Scan(SampleTables.SearchStatus, SampleTables.Account(), SampleTables.Project());
             scan.Environment = new EnvironmentInfo { OrganizationName = "Contoso" };
             Assert.AreEqual(
-                "Contoso | Scan duration: 0.0 s | Environment score: 18 / 100 - Not ready | Potentially sensitive columns exposed to search: 3",
+                "Contoso | Scan duration: 0.0 s | Environment score: 18 / 100 - Not ready | Potentially sensitive columns exposed to search: 3 | Potentially sensitive columns in Quick Find on non-indexed tables: 0",
                 ScoreFormatter.FormatStatus(scan));
             Assert.AreEqual("account - Not scored: no column in scope", ScoreFormatter.FormatTable(scan.Tables[0]));
             Assert.AreEqual(
@@ -78,7 +78,7 @@ namespace DataverseAgentReadiness.Tests.Ui
             StringAssert.EndsWith(ScoreFormatter.FormatTable(table), ". Capped: Dataverse search not provisioned");
 
             table.Score.Cap = ScoreCap.SensitiveColumns;
-            StringAssert.EndsWith(ScoreFormatter.FormatTable(table), ". Capped: sensitive columns exposed to search");
+            StringAssert.EndsWith(ScoreFormatter.FormatTable(table), ". Capped: potentially sensitive columns (C06)");
         }
 
         private static ScanResult Scan(SearchStatusInfo search, params TableInfo[] tables)

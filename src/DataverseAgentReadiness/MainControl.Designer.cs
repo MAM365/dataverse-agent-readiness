@@ -26,6 +26,7 @@ namespace DataverseAgentReadiness
             this.tsbLoadSolutions = new System.Windows.Forms.ToolStripButton();
             this.tsbScan = new System.Windows.Forms.ToolStripButton();
             this.tsbCancel = new System.Windows.Forms.ToolStripButton();
+            this.tsbExport = new System.Windows.Forms.ToolStripDropDownButton();
             this.tsbSettings = new System.Windows.Forms.ToolStripButton();
             this.tsbHelp = new System.Windows.Forms.ToolStripButton();
             this.splitMain = new System.Windows.Forms.SplitContainer();
@@ -49,6 +50,7 @@ namespace DataverseAgentReadiness
             this.tsbLoadSolutions,
             this.tsbScan,
             this.tsbCancel,
+            this.tsbExport,
             this.tsbSettings,
             this.tsbHelp});
             this.toolStripMenu.Location = new System.Drawing.Point(0, 0);
@@ -89,6 +91,13 @@ namespace DataverseAgentReadiness
             this.tsbCancel.Name = "tsbCancel";
             this.tsbCancel.Text = "Cancel";
             this.tsbCancel.Click += new System.EventHandler(this.OnCancelClick);
+            //
+            // tsbExport
+            //
+            this.tsbExport.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.tsbExport.Enabled = false;
+            this.tsbExport.Name = "tsbExport";
+            this.tsbExport.Text = "Export";
             //
             // tsbSettings
             //
@@ -133,12 +142,15 @@ namespace DataverseAgentReadiness
             this.statusBar.Items.Add(this.lblStatus);
             this.statusBar.Name = "statusBar";
             this.statusBar.SizingGrip = false;
+            this.statusBar.ShowItemToolTips = true;
             this.statusBar.TabIndex = 2;
             //
             // lblStatus
             //
             this.lblStatus.Name = "lblStatus";
             this.lblStatus.Text = "No scan yet";
+            this.lblStatus.Spring = true;
+            this.lblStatus.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             //
             // MainControl
             //
@@ -167,6 +179,7 @@ namespace DataverseAgentReadiness
         private System.Windows.Forms.ToolStripButton tsbLoadSolutions;
         private System.Windows.Forms.ToolStripButton tsbScan;
         private System.Windows.Forms.ToolStripButton tsbCancel;
+        private System.Windows.Forms.ToolStripDropDownButton tsbExport;
         private System.Windows.Forms.ToolStripButton tsbSettings;
         private System.Windows.Forms.ToolStripButton tsbHelp;
         private System.Windows.Forms.SplitContainer splitMain;

@@ -10,7 +10,7 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M2 Rule engine, T01-T09 and C01-C06 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M3 Scoring and UI grids | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M4 Knowledge collector, K01-K03 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
-| M5 Exports and settings | Not started |
+| M5 Exports and settings | Coded and committed locally. Not pushed: waiting for the check in XrmToolBox |
 | M6 AI descriptions, review and apply | Not started |
 | M7 Packaging, README, docs | Not started |
 
@@ -38,13 +38,24 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 - Decision by the owner: K02 and K03 are Info and never change the score. The new agents experience has no synonyms or glossary, and Microsoft documents no field that tells which experience a source comes from. The knowledge sub-score depends on K01 only.
 - Release build: 0 warnings. Tests: 278 passed.
 
+## Done in M5
+- Settings window. `SettingsManager` writes XML (the spec said JSON, corrected): `DataverseAgentReadiness.xml`, and one file per connection for the ticked solutions. Only values that differ from the defaults are stored. `TryLoad` returns false for a damaged file, so `SettingsStore` checks whether the file exists.
+- HTML, CSV and JSON reports (`Export` folder), from the scan shown on screen.
+- Decisions by the owner: the sensitive column counter is split between indexed and non-indexed tables; the CSV repeats both counters on every row. C06 findings are unchanged.
+- The cap reason of C06 now reads "potentially sensitive columns (C06)", because the table may not be indexed.
+- Release build: 0 warnings. Tests: 304 passed.
+
+## Left in M5
+1. Check in XrmToolBox.
+2. Push once the owner confirms, then check GitHub Actions.
+
 ## Reference numbers
 Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings and no knowledge source. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
 
 | Scope | Expected result |
 |---|---|
-| Default Solution (740 tables) | Customer 2, Managed 0, Microsoft 738. 40 findings: C01 5, C02 1, C03 4, C04 2, C05 2, C06 11, T01 1, T03 1, T05 2, T07 11. `account` has 3 C06 findings; `aaduser`, `workqueue` and `workflowmetadata` have none. Environment score 43, Not ready. Sensitive columns 11. `agentfeeditem` is not scored |
-| Agent Readiness Samples | 21 findings: 16 on `mam_prj1` (including C06 on `mam_iban`) and 5 on `mam_servicecontract`. `mam_prj1` 18, `mam_servicecontract` 74 (capped: not indexed), environment 43, Not ready. Sensitive columns 1 |
+| Default Solution (740 tables) | Customer 2, Managed 0, Microsoft 738. 40 findings: C01 5, C02 1, C03 4, C04 2, C05 2, C06 11, T01 1, T03 1, T05 2, T07 11. `account` has 3 C06 findings; `aaduser`, `workqueue` and `workflowmetadata` have none. Environment score 43, Not ready. Sensitive columns: 7 exposed to search (`account` 3, `contact` 4) and 4 on non-indexed tables (`systemuser` 2, `businessunit` 1, `mam_prj1` 1). `agentfeeditem` is not scored |
+| Agent Readiness Samples | 21 findings: 16 on `mam_prj1` (including C06 on `mam_iban`) and 5 on `mam_servicecontract`. `mam_prj1` 18, `mam_servicecontract` 74 (capped: not indexed), environment 43, Not ready. Sensitive columns: 0 exposed to search, 1 on non-indexed tables |
 
 With one classic-experience agent that uses `mam_servicecontract` as knowledge (synonyms on one column, no glossary term), checked on 2026-12-20:
 
@@ -57,8 +68,7 @@ The Details tab shows 1 agent source, with its description and synonyms, and 3 i
 
 ## Open points
 **Later**
-- M5: include the sensitive column counter in the HTML, CSV and JSON exports.
-- M5: save and edit `RuleSettings` with `SettingsManager`. Until then, every rule setting, including the always-include list, can only be changed in code.
+- M6: add the AI provider settings (encrypted key) and the output language to the Settings window.
 - M6: verify the retrieve-then-update pattern for descriptions.
 - Later: `bot.template` seems to tell the experience (`default-...` seen on a classic agent, `cliagent-...` for new ones according to a blog post). The values are not documented; check them before using them for K02 and K03.
 - M7: rewrite the `.nuspec` description, which announces features that do not exist yet (fixes), to match what is released.

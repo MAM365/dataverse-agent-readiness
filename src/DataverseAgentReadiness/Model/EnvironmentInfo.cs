@@ -6,6 +6,9 @@ namespace DataverseAgentReadiness.Model
         /// <summary>Organization name.</summary>
         public string OrganizationName { get; set; }
 
+        /// <summary>Web address of the environment; null when unknown.</summary>
+        public string Url { get; set; }
+
         /// <summary>Base language LCID of the organization (<c>organization.languagecode</c>), used to read labels.</summary>
         public int BaseLanguageCode { get; set; }
     }

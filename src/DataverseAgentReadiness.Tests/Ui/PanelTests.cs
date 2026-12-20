@@ -31,6 +31,8 @@ namespace DataverseAgentReadiness.Tests.Ui
                 Assert.AreEqual("Environment score: 18 / 100 - Not ready", Find(panel, "lblScore").Text);
                 Assert.AreEqual("Potentially sensitive columns exposed to search: 3", Find(panel, "lblSensitive").Text);
                 Assert.IsTrue(Find(panel, "lblSensitive").Visible);
+                Assert.AreEqual("Potentially sensitive columns in Quick Find on non-indexed tables: 0", Find(panel, "lblSensitiveNotIndexed").Text);
+                Assert.AreSame(scan, panel.Scan);
                 var tables = (DataGridView)Find(panel, "gridTables");
                 var findings = (DataGridView)Find(panel, "gridFindings");
                 Assert.AreEqual("mam_prj1", tables.Rows[0].Cells[1].Value);
@@ -44,6 +46,7 @@ namespace DataverseAgentReadiness.Tests.Ui
                 Assert.AreEqual(0, tables.Rows.Count);
                 Assert.AreEqual(0, findings.Rows.Count);
                 Assert.IsFalse(Find(panel, "lblSensitive").Visible);
+                Assert.IsNull(panel.Scan);
             });
         }
 

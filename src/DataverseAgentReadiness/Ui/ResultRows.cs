@@ -83,7 +83,7 @@ namespace DataverseAgentReadiness.Ui
         {
             return scan.Findings
                 .Where(f => f.IsEnvironment)
-                .Select(f => ToRow(f, "Environment"))
+                .Select(f => ToRow(f, GetObjectName(scan, f)))
                 .Concat(scan.Issues.Select(i => new FindingRow { RuleId = i.RuleId ?? string.Empty, Object = i.Scope, Message = NotEvaluated + ": " + i.Message }))
                 .ToList();
         }
@@ -102,8 +102,10 @@ namespace DataverseAgentReadiness.Ui
             };
         }
 
-        private static string GetObjectName(ScanResult scan, Finding finding)
+        /// <summary>Returns what a finding is about.</summary>
+        public static string GetObjectName(ScanResult scan, Finding finding)
         {
+            if (finding.IsEnvironment) return "Environment";
             if (!finding.KnowledgeSourceId.HasValue) return finding.ColumnLogicalName == null ? "Table" : "Column " + finding.ColumnLogicalName;
 
             var source = scan.Knowledge.Sources.First(s => s.Id == finding.KnowledgeSourceId);

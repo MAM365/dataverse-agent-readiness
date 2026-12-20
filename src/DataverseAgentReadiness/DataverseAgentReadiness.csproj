@@ -15,6 +15,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Export\Templates\report.html" LogicalName="report.html" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="DataverseAgentReadiness.Tests" />
   </ItemGroup>
 

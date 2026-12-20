@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using DataverseAgentReadiness.Model;
 
@@ -28,10 +29,20 @@ namespace DataverseAgentReadiness.Ui
                 + (scan.WasCancelled ? " (partial: scan cancelled)" : string.Empty);
         }
 
-        /// <summary>Returns the number of C06 findings on all tables, scored or not.</summary>
-        public static string FormatSensitiveColumns(ScanResult scan)
+        /// <summary>
+        /// Returns the C06 counters of all tables, scored or not: on indexed tables, then on the others. Returns one line when the search
+        /// status is unknown, because the tool cannot tell them apart.
+        /// </summary>
+        public static IList<string> FormatSensitiveColumns(ScanResult scan)
         {
-            return "Potentially sensitive columns exposed to search: " + (scan.Score?.SensitiveColumnCount ?? 0);
+            var score = scan.Score ?? new EnvironmentScore();
+            return score.ExposedSensitiveColumnCount.HasValue
+                ? new[]
+                {
+                    "Potentially sensitive columns exposed to search: " + score.ExposedSensitiveColumnCount,
+                    "Potentially sensitive columns in Quick Find on non-indexed tables: " + score.NonIndexedSensitiveColumnCount
+                }
+                : new[] { "Potentially sensitive columns (search status not evaluated): " + score.SensitiveColumnCount };
         }
 
         /// <summary>Returns the status bar text: environment, duration, score and sensitive columns.</summary>
@@ -40,7 +51,7 @@ namespace DataverseAgentReadiness.Ui
             return scan.Environment?.OrganizationName
                 + " | Scan duration: " + scan.Duration.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s"
                 + " | " + FormatEnvironment(scan)
-                + " | " + FormatSensitiveColumns(scan);
+                + " | " + string.Join(" | ", FormatSensitiveColumns(scan));
         }
 
         /// <summary>Explains the score of a table on one line.</summary>
@@ -55,16 +66,17 @@ namespace DataverseAgentReadiness.Ui
                 + ", naming " + FormatPart(score.Naming)
                 + ", search readiness " + FormatPart(score.SearchReadiness)
                 + ", knowledge " + FormatPart(score.Knowledge)
-                + FormatCap(score.Cap);
+                + (score.Cap == ScoreCap.None ? string.Empty : ". Capped: " + FormatCapReason(score.Cap));
         }
 
-        private static string FormatCap(ScoreCap cap)
+        /// <summary>Returns why a score was lowered; empty when it was not.</summary>
+        public static string FormatCapReason(ScoreCap cap)
         {
             switch (cap)
             {
-                case ScoreCap.NotIndexed: return ". Capped: table not indexed by Dataverse search";
-                case ScoreCap.SearchNotProvisioned: return ". Capped: Dataverse search not provisioned";
-                case ScoreCap.SensitiveColumns: return ". Capped: sensitive columns exposed to search";
+                case ScoreCap.NotIndexed: return "table not indexed by Dataverse search";
+                case ScoreCap.SearchNotProvisioned: return "Dataverse search not provisioned";
+                case ScoreCap.SensitiveColumns: return "potentially sensitive columns (C06)";
                 default: return string.Empty;
             }
         }

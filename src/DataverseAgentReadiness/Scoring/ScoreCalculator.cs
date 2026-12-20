@@ -69,12 +69,19 @@ namespace DataverseAgentReadiness.Scoring
             var totalWeight = scored.Sum(s => s.InScopeColumnCount);
             var value = totalWeight == 0 ? (int?)null : Round((double)scored.Sum(s => s.Value.Value * s.InScopeColumnCount) / totalWeight);
 
+            var sensitive = scan.Findings.Where(f => f.RuleId == "C06").ToList();
+            var search = scan.SearchStatus;
+            var isIndexKnown = search?.Status == SearchProvisioningStatus.Provisioned || search?.Status == SearchProvisioningStatus.NotProvisioned;
+            var exposedCount = isIndexKnown ? sensitive.Count(f => search.Tables.ContainsKey(f.TableLogicalName)) : (int?)null;
+
             return new EnvironmentScore
             {
                 Value = value,
                 Band = GetBand(value),
                 ScoredTableCount = scored.Count,
-                SensitiveColumnCount = scan.Findings.Count(f => f.RuleId == "C06")
+                SensitiveColumnCount = sensitive.Count,
+                ExposedSensitiveColumnCount = exposedCount,
+                NonIndexedSensitiveColumnCount = sensitive.Count - exposedCount
             };
         }
 

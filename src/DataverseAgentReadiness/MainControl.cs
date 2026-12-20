@@ -1,8 +1,10 @@
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Windows.Forms;
 using DataverseAgentReadiness.Collectors;
 using DataverseAgentReadiness.Collectors.Dataverse;
+using DataverseAgentReadiness.Export;
 using DataverseAgentReadiness.Model;
 using DataverseAgentReadiness.Rules;
 using DataverseAgentReadiness.Scoring;
@@ -37,6 +39,9 @@ namespace DataverseAgentReadiness
             settings = store.Load();
             scopePanel.IncludeSystemColumns = settings.IncludeSystemColumns;
             Load += OnLoad;
+
+            foreach (ReportFormat format in Enum.GetValues(typeof(ReportFormat)))
+                tsbExport.DropDownItems.Add(new ToolStripMenuItem(format.ToString().ToUpperInvariant(), null, OnExportClick) { Name = "tsmExport" + format, Tag = format });
         }
 
         private void OnCloseClick(object sender, EventArgs e)
@@ -75,6 +80,43 @@ namespace DataverseAgentReadiness
                 LogError("Saving the settings failed: {0}", ex);
                 ShowErrorDialog(ex, "The settings are used until you close the tool, but they could not be saved");
             }
+        }
+
+        private void OnExportClick(object sender, EventArgs e)
+        {
+            var scan = resultsPanel.Scan;
+            if (scan == null) return;
+
+            var format = (ReportFormat)((ToolStripItem)sender).Tag;
+            var extension = ReportFile.GetExtension(format);
+            using (var dialog = new SaveFileDialog { FileName = ReportFile.GetName(scan, format), DefaultExt = extension, Filter = format.ToString().ToUpperInvariant() + " file|*." + extension })
+            {
+                if (dialog.ShowDialog(this) == DialogResult.OK) Export(scan, format, dialog.FileName);
+            }
+        }
+
+        private void Export(ScanResult scan, ReportFormat format, string path)
+        {
+            WorkAsync(new WorkAsyncInfo
+            {
+                Message = "Exporting...",
+                Work = (worker, args) => ReportFile.Write(scan, format, path, GetType().Assembly.GetName().Version.ToString()),
+                PostWorkCallBack = args =>
+                {
+                    if (args.Error != null)
+                    {
+                        LogError("Export failed: {0}", args.Error);
+                        ShowErrorDialog(args.Error);
+                        return;
+                    }
+
+                    LogInfo("Report saved: {0}", Path.GetFileName(path));
+                    Notification.Message = "Report saved: " + path;
+                    Notification.Type = NotificationType.Success;
+                    Notification.CanBeClosed = true;
+                    Notification.SetVisible(true);
+                }
+            });
         }
 
         /// <summary>Remembers the options and solutions of a scan. A failure must not stop the scan.</summary>
@@ -127,6 +169,7 @@ namespace DataverseAgentReadiness
             tsbScan.Enabled = !isScanning;
             tsbLoadSolutions.Enabled = !isScanning;
             scopePanel.Enabled = !isScanning;
+            tsbExport.Enabled = !isScanning && resultsPanel.Scan != null;
         }
 
         /// <summary>Another environment was connected: its solutions and results must not be mixed with the previous ones.</summary>
@@ -135,6 +178,7 @@ namespace DataverseAgentReadiness
             scopePanel.SetScope(new ScopeData());
             resultsPanel.ShowMessage(StartMessage);
             lblStatus.Text = "No scan yet";
+            tsbExport.Enabled = false;
             tsbScan.Enabled = false;
 
             // May run the action the user clicked before connecting, so it comes last.
@@ -181,6 +225,7 @@ namespace DataverseAgentReadiness
             if (tableIds.Count == 0)
             {
                 resultsPanel.ShowMessage("Tick at least one solution and one table, then click Scan.");
+                tsbExport.Enabled = false;
                 return;
             }
 
@@ -188,6 +233,7 @@ namespace DataverseAgentReadiness
             var rules = settings.ToRuleSettings();
             rules.IncludeSystemColumns = scopePanel.IncludeSystemColumns;
             var missingTableCount = scopePanel.MissingTableCount;
+            var url = ConnectionDetail?.WebApplicationUrl;
 
             SetScanning(true);
             WorkAsync(new WorkAsyncInfo
@@ -208,6 +254,7 @@ namespace DataverseAgentReadiness
                         (percent, message) => worker.ReportProgress(percent, message),
                         () => worker.CancellationPending);
                     result.MissingTableCount += missingTableCount;
+                    if (result.Environment != null) result.Environment.Url = url;
                     new RuleEngine(rules).Evaluate(result);
                     new ScoreCalculator(rules).Calculate(result);
                     args.Result = result;
@@ -228,7 +275,9 @@ namespace DataverseAgentReadiness
 
                     var scan = (ScanResult)args.Result;
                     resultsPanel.ShowScan(scan);
+                    tsbExport.Enabled = true;
                     lblStatus.Text = ScoreFormatter.FormatStatus(scan);
+                    lblStatus.ToolTipText = lblStatus.Text;
                     LogInfo("Scanned {0} of {1} tables in {2}; score {3}; {4} finding(s); {5} item(s) not evaluated; cancelled: {6}.",
                         scan.Tables.Count, scan.RequestedTableCount, scan.Duration, scan.Score.Value, scan.Findings.Count, scan.Issues.Count, scan.WasCancelled);
                 }

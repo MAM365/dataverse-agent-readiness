@@ -3,6 +3,7 @@ using DataverseAgentReadiness.Model;
 using DataverseAgentReadiness.Rules;
 using DataverseAgentReadiness.Scoring;
 using DataverseAgentReadiness.Tests.Fixtures;
+using DataverseAgentReadiness.Ui;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace DataverseAgentReadiness.Tests.Scoring
@@ -173,6 +174,43 @@ namespace DataverseAgentReadiness.Tests.Scoring
 
             Assert.AreEqual(100, score.Value);
             Assert.AreEqual(ScoreCap.None, score.Cap);
+        }
+
+        [TestMethod]
+        public void SensitiveColumns_AreSplitByIndexedAndNonIndexedTables()
+        {
+            var search = SampleTables.SearchStatus;
+            AssertSensitiveColumns(Scan(search, SampleTables.Account(), ProjectWithSecuredQuickFindColumn()), 3, 1);
+        }
+
+        [TestMethod]
+        public void SensitiveColumns_WhenSearchIsNotProvisioned_AreNotExposed()
+        {
+            var search = new SearchStatusInfo { Status = SearchProvisioningStatus.NotProvisioned };
+            AssertSensitiveColumns(Scan(search, ProjectWithSecuredQuickFindColumn()), 0, 1);
+        }
+
+        [TestMethod]
+        public void SensitiveColumns_WhenTheSearchStatusIsUnknown_AreNotSplit()
+        {
+            var scan = Scan(null, ProjectWithSecuredQuickFindColumn());
+
+            AssertSensitiveColumns(scan, null, null);
+            Assert.AreEqual(1, scan.Score.SensitiveColumnCount);
+            Assert.AreEqual("Potentially sensitive columns (search status not evaluated): 1", ScoreFormatter.FormatSensitiveColumns(scan).Single());
+        }
+
+        private static void AssertSensitiveColumns(ScanResult scan, int? exposed, int? notIndexed)
+        {
+            Assert.AreEqual(exposed, scan.Score.ExposedSensitiveColumnCount);
+            Assert.AreEqual(notIndexed, scan.Score.NonIndexedSensitiveColumnCount);
+        }
+
+        private static TableInfo ProjectWithSecuredQuickFindColumn()
+        {
+            var table = SampleTables.Project();
+            table.Columns.First(c => table.QuickFind.ViewColumns.Concat(table.QuickFind.FindColumns).Contains(c.LogicalName)).IsSecured = true;
+            return table;
         }
 
         [TestMethod]

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DataverseAgentReadiness.Rules;
 
 namespace DataverseAgentReadiness.Model
 {
@@ -21,6 +22,9 @@ namespace DataverseAgentReadiness.Model
 
         /// <summary>Findings of the rules; filled by the rule engine.</summary>
         public IList<Finding> Findings { get; set; } = new List<Finding>();
+
+        /// <summary>Settings the rules were run with; filled by the rule engine.</summary>
+        public RuleSettings Settings { get; set; }
 
         /// <summary>Score of the scan; null until the score calculator has run.</summary>
         public EnvironmentScore Score { get; set; }
