@@ -9,7 +9,7 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M1 Model and collectors | Done, pushed |
 | M2 Rule engine, T01-T09 and C01-C06 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M3 Scoring and UI grids | Done, pushed, checked in XrmToolBox, GitHub Actions green |
-| M4 Knowledge collector, K01-K03 | Done, checked in XrmToolBox. Committed locally, not pushed yet |
+| M4 Knowledge collector, K01-K03 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M5 Exports and settings | Not started |
 | M6 AI descriptions, review and apply | Not started |
 | M7 Packaging, README, docs | Not started |
@@ -38,9 +38,6 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 - Decision by the owner: K02 and K03 are Info and never change the score. The new agents experience has no synonyms or glossary, and Microsoft documents no field that tells which experience a source comes from. The knowledge sub-score depends on K01 only.
 - Release build: 0 warnings. Tests: 278 passed.
 
-## Left in M4
-- Push once the owner confirms, then check GitHub Actions.
-
 ## Reference numbers
 Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings and no knowledge source. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
 
@@ -53,7 +50,7 @@ With one classic-experience agent that uses `mam_servicecontract` as knowledge (
 
 | Scope | Source description of 17 characters | Source description of 50 characters or more |
 |---|---|---|
-| Default Solution | 43 findings: the 40 above, K01, K02, K03. `account` and `contact` are not used as knowledge | 42 findings: no K01 |
+| Default Solution | 43 findings: the 40 above, K01, K02, K03. Environment 38. `account` and `contact` are not used as knowledge | 42 findings: no K01. Environment 43 |
 | Agent Readiness Samples | 24 findings. `mam_servicecontract` 64, environment 38. K01 names the agent | 23 findings: no K01. `mam_servicecontract` 74 (capped: not indexed), environment 43 |
 
 The Details tab shows 1 agent source, with its description and synonyms, and 3 ignored `msft_` sources.

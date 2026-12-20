@@ -1,15 +1,18 @@
 using System;
 using System.Diagnostics;
+using System.Windows.Forms;
 using DataverseAgentReadiness.Collectors;
 using DataverseAgentReadiness.Collectors.Dataverse;
 using DataverseAgentReadiness.Model;
 using DataverseAgentReadiness.Rules;
 using DataverseAgentReadiness.Scoring;
+using DataverseAgentReadiness.Settings;
 using DataverseAgentReadiness.Ui;
 using McTools.Xrm.Connection;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Tooling.Connector;
 using XrmToolBox.Extensibility;
+using XrmToolBox.Extensibility.UserControls;
 
 namespace DataverseAgentReadiness
 {
@@ -20,6 +23,9 @@ namespace DataverseAgentReadiness
     {
         private const string StartMessage = "Click Load solutions, tick one or more solutions, then click Scan.";
 
+        private readonly SettingsStore store = new SettingsStore();
+        private readonly PluginSettings settings;
+
         private bool isCancelling;
 
         /// <summary>Creates the control.</summary>
@@ -27,11 +33,67 @@ namespace DataverseAgentReadiness
         {
             InitializeComponent();
             resultsPanel.ShowMessage(StartMessage);
+
+            settings = store.Load();
+            scopePanel.IncludeSystemColumns = settings.IncludeSystemColumns;
+            Load += OnLoad;
         }
 
         private void OnCloseClick(object sender, EventArgs e)
         {
             CloseTool();
+        }
+
+        private void OnLoad(object sender, EventArgs e)
+        {
+            if (store.LoadError == null) return;
+
+            LogWarning("The settings file could not be read: {0}", store.LoadError);
+            Notification.Message = "The settings file could not be read, so the default settings are used. Saving the settings replaces the file.";
+            Notification.Type = NotificationType.Warning;
+            Notification.CanBeClosed = true;
+            Notification.SetVisible(true);
+        }
+
+        private void OnSettingsClick(object sender, EventArgs e)
+        {
+            using (var form = new SettingsForm(settings.ToRuleSettings()))
+            {
+                if (form.ShowDialog(this) != DialogResult.OK) return;
+
+                settings.SetRules(form.Rules);
+                settings.IncludeSystemColumns = scopePanel.IncludeSystemColumns;
+            }
+
+            try
+            {
+                store.Save(settings);
+                Notification.SetVisible(false);
+            }
+            catch (Exception ex)
+            {
+                LogError("Saving the settings failed: {0}", ex);
+                ShowErrorDialog(ex, "The settings are used until you close the tool, but they could not be saved");
+            }
+        }
+
+        /// <summary>Remembers the options and solutions of a scan. A failure must not stop the scan.</summary>
+        private void RememberChoices()
+        {
+            try
+            {
+                store.SaveSolutions(ConnectionDetail?.ConnectionId, scopePanel.TickedSolutions);
+                if (settings.IncludeSystemColumns == scopePanel.IncludeSystemColumns) return;
+
+                settings.IncludeSystemColumns = scopePanel.IncludeSystemColumns;
+
+                // A file that could not be read is replaced only when the user saves the settings.
+                if (store.LoadError == null) store.Save(settings);
+            }
+            catch (Exception ex)
+            {
+                LogWarning("The choices of the scan could not be saved: {0}", ex.Message);
+            }
         }
 
         private void OnHelpClick(object sender, EventArgs e)
@@ -86,6 +148,7 @@ namespace DataverseAgentReadiness
 
         private void LoadSolutions()
         {
+            var rules = settings.ToRuleSettings();
             WorkAsync(new WorkAsyncInfo
             {
                 Message = "Loading solutions and tables...",
@@ -93,7 +156,7 @@ namespace DataverseAgentReadiness
                     new DataverseSolutionCollector(Service),
                     new DataverseMetadataCollector(Service),
                     new DataversePublisherCollector(Service),
-                    new RuleSettings()).Load(),
+                    rules).Load(),
                 PostWorkCallBack = args =>
                 {
                     if (args.Error != null)
@@ -105,6 +168,7 @@ namespace DataverseAgentReadiness
 
                     var scope = (ScopeData)args.Result;
                     scopePanel.SetScope(scope);
+                    scopePanel.TickSolutions(store.LoadSolutions(ConnectionDetail?.ConnectionId));
                     tsbScan.Enabled = scope.Solutions.Count > 0;
                     LogInfo("{0} solutions and {1} tables loaded.", scope.Solutions.Count, scope.Tables.Count);
                 }
@@ -120,7 +184,9 @@ namespace DataverseAgentReadiness
                 return;
             }
 
-            var settings = new RuleSettings { IncludeSystemColumns = scopePanel.IncludeSystemColumns };
+            RememberChoices();
+            var rules = settings.ToRuleSettings();
+            rules.IncludeSystemColumns = scopePanel.IncludeSystemColumns;
             var missingTableCount = scopePanel.MissingTableCount;
 
             SetScanning(true);
@@ -142,8 +208,8 @@ namespace DataverseAgentReadiness
                         (percent, message) => worker.ReportProgress(percent, message),
                         () => worker.CancellationPending);
                     result.MissingTableCount += missingTableCount;
-                    new RuleEngine(settings).Evaluate(result);
-                    new ScoreCalculator(settings).Calculate(result);
+                    new RuleEngine(rules).Evaluate(result);
+                    new ScoreCalculator(rules).Calculate(result);
                     args.Result = result;
                 },
                 ProgressChanged = args =>

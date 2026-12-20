@@ -26,6 +26,7 @@ namespace DataverseAgentReadiness
             this.tsbLoadSolutions = new System.Windows.Forms.ToolStripButton();
             this.tsbScan = new System.Windows.Forms.ToolStripButton();
             this.tsbCancel = new System.Windows.Forms.ToolStripButton();
+            this.tsbSettings = new System.Windows.Forms.ToolStripButton();
             this.tsbHelp = new System.Windows.Forms.ToolStripButton();
             this.splitMain = new System.Windows.Forms.SplitContainer();
             this.scopePanel = new DataverseAgentReadiness.Ui.ScopePanel();
@@ -48,6 +49,7 @@ namespace DataverseAgentReadiness
             this.tsbLoadSolutions,
             this.tsbScan,
             this.tsbCancel,
+            this.tsbSettings,
             this.tsbHelp});
             this.toolStripMenu.Location = new System.Drawing.Point(0, 0);
             this.toolStripMenu.Name = "toolStripMenu";
@@ -87,6 +89,13 @@ namespace DataverseAgentReadiness
             this.tsbCancel.Name = "tsbCancel";
             this.tsbCancel.Text = "Cancel";
             this.tsbCancel.Click += new System.EventHandler(this.OnCancelClick);
+            //
+            // tsbSettings
+            //
+            this.tsbSettings.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.tsbSettings.Name = "tsbSettings";
+            this.tsbSettings.Text = "Settings";
+            this.tsbSettings.Click += new System.EventHandler(this.OnSettingsClick);
             //
             // tsbHelp
             //
@@ -158,6 +167,7 @@ namespace DataverseAgentReadiness
         private System.Windows.Forms.ToolStripButton tsbLoadSolutions;
         private System.Windows.Forms.ToolStripButton tsbScan;
         private System.Windows.Forms.ToolStripButton tsbCancel;
+        private System.Windows.Forms.ToolStripButton tsbSettings;
         private System.Windows.Forms.ToolStripButton tsbHelp;
         private System.Windows.Forms.SplitContainer splitMain;
         private DataverseAgentReadiness.Ui.ScopePanel scopePanel;

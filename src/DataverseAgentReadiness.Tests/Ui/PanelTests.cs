@@ -80,6 +80,44 @@ namespace DataverseAgentReadiness.Tests.Ui
             });
         }
 
+        [TestMethod]
+        public void Scope_TicksTheRememberedSolutions()
+        {
+            RunInForm(new ScopePanel(), panel =>
+            {
+                panel.SetScope(new ScopeData { Solutions = { new SolutionInfo { UniqueName = "A" }, new SolutionInfo { UniqueName = "B" } } });
+                panel.TickSolutions(new[] { "B", "Deleted" });
+
+                Assert.AreEqual("B", panel.TickedSolutions.Single());
+            });
+        }
+
+        [TestMethod]
+        public void Settings_SavesValidChangesOnly()
+        {
+            RunInForm(new Panel(), panel =>
+            {
+                using (var form = new SettingsForm(new RuleSettings { MinimumTableDescriptionLength = 45 }) { StartPosition = FormStartPosition.Manual, Left = -3000 })
+                {
+                    form.Show();
+                    var threshold = (NumericUpDown)Find(form, "numTable");
+                    Assert.AreEqual(45, threshold.Value);
+
+                    Find(form, "txtSensitive").Text = "two words";
+                    ((Button)Find(form, "btnSave")).PerformClick();
+                    Assert.IsNull(form.Rules);
+                    StringAssert.Contains(Find(form, "lblError").Text, "two words");
+
+                    ((Button)Find(form, "btnDefaults")).PerformClick();
+                    Assert.AreEqual(30, threshold.Value);
+                    Find(form, "txtSensitive").Text = "email\r\nsalaire";
+                    ((Button)Find(form, "btnSave")).PerformClick();
+                    CollectionAssert.AreEqual(new[] { "email", "salaire" }, form.Rules.SensitiveWords.ToArray());
+                    Assert.AreEqual(DialogResult.OK, form.DialogResult);
+                }
+            });
+        }
+
         private static Control Find(Control parent, string name) => parent.Controls.Find(name, true).Single();
 
         private static void RunInForm<T>(T panel, Action<T> action) where T : Control

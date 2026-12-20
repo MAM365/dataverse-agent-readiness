@@ -91,18 +91,18 @@ Each table gets up to five sub-scores from 0 to 100, then a weighted average.
 ## Known limits
 **Microsoft tables (T05 and T07)**
 - The tests above were tuned on an environment without Sales or Service apps. They must be validated again on a Sales or Service environment before v1.0.
-- `msdyn_` tables (and other custom Microsoft tables) and organization-owned tables never get T05 or T07 unless they are in `AlwaysIncludedMicrosoftTables`.
+- `msdyn_` tables (and other custom Microsoft tables) and organization-owned tables never get T05 or T07 unless they are listed in **Settings**, tab "Microsoft tables".
 
 **Agent knowledge (K01 to K03)**
 - Knowledge sources and agents have owners. The tool sees only the ones the connected user can read, so a table can show "No" although an agent uses it.
-- K01 knows the default text in English only. Other languages can be added to the `GeneratedKnowledgeDescriptions` setting.
+- K01 knows the default text in English only. Add other languages in **Settings**, tab "Default descriptions".
 
 **Sensitive columns (C06)**
 - A column is potentially sensitive when column security is enabled or when its schema or display name contains a sensitive word. It can miss columns and report harmless ones.
-- The words are in English: email, phone, mobile, birth, ssn, nationalid, passport, iban, bic, salary, password, token, secret, health, religion. Words of 4 letters or fewer must match a whole word.
+- The default words are in English: email, phone, mobile, birth, ssn, nationalid, passport, iban, bic, salary, password, token, secret, health, religion. Add the words of your language in **Settings**. Words of 4 letters or fewer must match a whole word.
 - Filter columns of the Quick Find view also feed the index, but the tool does not read them. They are reported once the table is indexed.
 
 ## Not evaluated
 A rule that cannot be evaluated, or that fails, is listed under "Not evaluated" with the reason. The other rules continue.
 
-The thresholds and lists have default values in `RuleSettings`. They will become editable in the tool with the settings milestone (M5).
+The thresholds and lists can be changed with the **Settings** button. They apply to the next scan.

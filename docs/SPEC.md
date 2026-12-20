@@ -136,7 +136,7 @@ All rules apply to Customer and Managed tables. On Microsoft tables, C06 applies
 
 K02 and K03 are for information and never change the score. In the new agents experience, Dataverse sources have no synonyms or glossary and rely on table and column descriptions ([Learn](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/knowledge-add-dataverse-tables#known-limitations)). Microsoft documents no field that tells which experience a source comes from, so the messages say that synonyms and glossary terms are optional and not always available.
 
-The sensitive-name dictionary and all thresholds must be configurable in Settings (JSON file in the XrmToolBox settings folder) and documented in the README.
+The sensitive-name dictionary and all thresholds must be configurable in Settings (XML file in the XrmToolBox settings folder, see 5.7) and documented in the README.
 
 ### 5.4 Scoring model
 
@@ -180,7 +180,9 @@ Solution / environment score = average of table scores weighted by number of in-
 - **JSON**: full scan result model (including the sensitive column counter, stable schema, versioned `schemaVersion: "1.0"`) to enable future CLI/pipeline and trend features.
 
 ### 5.7 Settings
-Stored with XrmToolBox `SettingsManager`: thresholds, sensitive dictionary, Microsoft prefixes, Microsoft tables that always get T05/T07, placeholder names, include system columns, AI provider settings (key encrypted), last selected solutions per connection, output language.
+Stored with XrmToolBox `SettingsManager`, which writes XML files in the XrmToolBox settings folder. Edited in the Settings window: thresholds (1 to 1000), sensitive words, code words, Microsoft prefixes, Microsoft tables that always get T05/T07, placeholder names, default knowledge descriptions. Only the values that differ from the defaults are stored. Remembered without the window: include system columns, and the solutions of the last scan per connection (one file per connection). A file that cannot be read is reported, the defaults are used, and the file is replaced only when the user saves the settings. Changes apply to the next scan.
+
+Added in M6: AI provider settings (key encrypted) and output language.
 
 ### 5.8 Help & promotion
 - "Help" button opens the documentation article on mustaphaamrani.com.

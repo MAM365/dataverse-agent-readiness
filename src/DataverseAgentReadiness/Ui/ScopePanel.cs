@@ -54,7 +54,14 @@ namespace DataverseAgentReadiness.Ui
         }
 
         /// <summary>True to apply the column rules to system columns too.</summary>
-        public bool IncludeSystemColumns => chkSystemColumns.Checked;
+        public bool IncludeSystemColumns
+        {
+            get => chkSystemColumns.Checked;
+            set => chkSystemColumns.Checked = value;
+        }
+
+        /// <summary>Unique names of the ticked solutions.</summary>
+        public IList<string> TickedSolutions => lstSolutions.CheckedItems.Cast<SolutionInfo>().Select(s => s.UniqueName).ToList();
 
         /// <summary>Number of table components of the ticked solutions that match no existing table.</summary>
         public int MissingTableCount => selection.MissingTableCount;
@@ -70,6 +77,15 @@ namespace DataverseAgentReadiness.Ui
             foreach (var solution in scope.Solutions)
                 lstSolutions.Items.Add(solution);
             RefreshTree();
+        }
+
+        /// <summary>Ticks the listed solutions that have one of these unique names.</summary>
+        public void TickSolutions(ICollection<string> uniqueNames)
+        {
+            for (var i = 0; i < lstSolutions.Items.Count; i++)
+            {
+                if (uniqueNames.Contains(((SolutionInfo)lstSolutions.Items[i]).UniqueName)) lstSolutions.SetItemChecked(i, true);
+            }
         }
 
         private static void AddRow(TableLayoutPanel layout, Control control, RowStyle style)

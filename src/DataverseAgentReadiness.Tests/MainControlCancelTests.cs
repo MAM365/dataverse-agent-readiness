@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Threading;
@@ -11,7 +10,6 @@ using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
 using Microsoft.Xrm.Sdk.Query;
-using XrmToolBox.Extensibility;
 
 namespace DataverseAgentReadiness.Tests
 {
@@ -33,10 +31,6 @@ namespace DataverseAgentReadiness.Tests
         {
             RunInUiThread(() =>
             {
-                var logFolder = Path.Combine(Path.GetTempPath(), "DataverseAgentReadiness.Tests");
-                Directory.CreateDirectory(logFolder);
-                Paths.OverrideRootPath(logFolder);
-
                 using (var form = new Form())
                 using (var control = new MainControl())
                 {
