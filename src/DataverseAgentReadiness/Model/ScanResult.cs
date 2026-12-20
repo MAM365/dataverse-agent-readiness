@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace DataverseAgentReadiness.Model
 {
@@ -14,6 +15,9 @@ namespace DataverseAgentReadiness.Model
 
         /// <summary>Publishers of the environment; null when they could not be read.</summary>
         public IList<PublisherInfo> Publishers { get; set; }
+
+        /// <summary>Dataverse knowledge sources of the agents; null when they could not be read.</summary>
+        public KnowledgeInfo Knowledge { get; set; }
 
         /// <summary>Findings of the rules; filled by the rule engine.</summary>
         public IList<Finding> Findings { get; set; } = new List<Finding>();
@@ -41,6 +45,13 @@ namespace DataverseAgentReadiness.Model
 
         /// <summary>Collection duration.</summary>
         public TimeSpan Duration { get; set; }
+
+        /// <summary>Returns the findings of a table, including those of the knowledge sources that use it.</summary>
+        public IEnumerable<Finding> GetFindings(TableInfo table)
+        {
+            var sourceIds = Knowledge == null ? new HashSet<Guid>() : new HashSet<Guid>(Knowledge.GetSources(table.LogicalName).Select(s => s.Id));
+            return Findings.Where(f => f.KnowledgeSourceId.HasValue ? sourceIds.Contains(f.KnowledgeSourceId.Value) : f.TableLogicalName == table.LogicalName);
+        }
     }
 
     /// <summary>Something that could not be collected, with the reason ("Not evaluated").</summary>
@@ -57,6 +68,9 @@ namespace DataverseAgentReadiness.Model
 
         /// <summary>Column the rule failed on; null for a table rule.</summary>
         public string ColumnLogicalName { get; set; }
+
+        /// <summary>Knowledge source the rule failed on; null for any other rule.</summary>
+        public Guid? KnowledgeSourceId { get; set; }
 
         /// <summary>Error message.</summary>
         public string Message { get; set; }

@@ -1,3 +1,5 @@
+using System;
+
 namespace DataverseAgentReadiness.Model
 {
     /// <summary>How serious a finding is.</summary>
@@ -33,11 +35,17 @@ namespace DataverseAgentReadiness.Model
         /// <summary>Severity.</summary>
         public Severity Severity { get; set; }
 
-        /// <summary>Logical name of the table; null for an environment finding.</summary>
+        /// <summary>Logical name of the table; null for an environment or knowledge source finding.</summary>
         public string TableLogicalName { get; set; }
 
-        /// <summary>Logical name of the column; null for an environment or table finding.</summary>
+        /// <summary>Logical name of the column; null when the finding is not about a column.</summary>
         public string ColumnLogicalName { get; set; }
+
+        /// <summary>Id of the knowledge source (K01, K03); null for any other finding. It is reported once, whatever the number of tables.</summary>
+        public Guid? KnowledgeSourceId { get; set; }
+
+        /// <summary>True when the finding is about the whole environment.</summary>
+        public bool IsEnvironment => TableLogicalName == null && !KnowledgeSourceId.HasValue;
 
         /// <summary>What is wrong.</summary>
         public string Message { get; set; }

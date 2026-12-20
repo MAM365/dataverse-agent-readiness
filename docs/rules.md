@@ -1,6 +1,6 @@
 # Rules
 
-The tool runs 15 rules on the collected metadata. The knowledge rules (K01 to K03) come in a later milestone.
+The tool runs 18 rules on the collected metadata.
 
 ## Where a table comes from
 The first match wins. Columns are classified the same way.
@@ -49,15 +49,26 @@ C01 to C05 check columns that do not come from Microsoft, including those added 
 
 | ID | Reported when | Severity |
 |---|---|---|
-| C01 | The description is empty | Medium |
+| C01 | The description is empty | Medium, High on a table used as agent knowledge |
 | C02 | The description has fewer than 20 characters or repeats the display name | Low |
 | C03 | The display name looks technical or is a placeholder (same checks as T03) | Medium |
 | C04 | A numeric column, or a text column named like a code, has no description. Reported in addition to C01 | High |
 | C05 | A choice column has options without a description | Low |
 | C06 | A potentially sensitive column is in the search index, or in the Quick Find view that feeds it. Checks every readable column, on every table. The Quick Find view is ignored when the table can never be indexed | High |
 
+## Knowledge rules
+They check the active Dataverse knowledge sources that use at least one scanned table. K01 and K03 are reported once per source and shown under each of its tables. C01 becomes High on a table used as knowledge, because agents rely on descriptions.
+
+| ID | Reported when | Severity |
+|---|---|---|
+| K01 | The description of the source is empty or has fewer than 50 characters | Medium |
+| K02 | Columns of the table have no synonyms in any source (one finding per table, for the columns checked by C01 to C05) | Info |
+| K03 | The source has no glossary term | Info |
+
+K02 and K03 never change the score. Copilot Studio offers synonyms and a glossary in the [classic experience](https://learn.microsoft.com/microsoft-copilot-studio/knowledge-add-dataverse), but [not in the new one](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/knowledge-add-dataverse-tables#known-limitations), and Dataverse does not tell which experience a source comes from.
+
 ## Scoring
-Each table gets up to four sub-scores from 0 to 100, then a weighted average. The knowledge sub-score (15) is added with K01 to K03.
+Each table gets up to five sub-scores from 0 to 100, then a weighted average.
 
 | Sub-score | Weight | Computation |
 |---|---|---|
@@ -65,6 +76,7 @@ Each table gets up to four sub-scores from 0 to 100, then a weighted average. Th
 | Table description | 10 | 100 when T01 and T02 pass, 50 when only T02 fails, 0 when T01 fails |
 | Naming | 15 | Share of names (table and in-scope columns) passing T03 and C03 |
 | Search readiness | 20 | Share of T04, T05, T07 and T08 passing; 0 when T09 fails |
+| Knowledge | 15 | Only for a table used as agent knowledge: 100 when all its sources pass K01, 0 otherwise |
 
 - **Bands:** 0-49 Not ready, 50-74 Partially ready, 75-100 Agent ready.
 - **Sensitive columns cap:** a table with a C06 finding scores 60 at most.
@@ -80,6 +92,9 @@ Each table gets up to four sub-scores from 0 to 100, then a weighted average. Th
 **Microsoft tables (T05 and T07)**
 - The tests above were tuned on an environment without Sales or Service apps. They must be validated again on a Sales or Service environment before v1.0.
 - `msdyn_` tables (and other custom Microsoft tables) and organization-owned tables never get T05 or T07 unless they are in `AlwaysIncludedMicrosoftTables`.
+
+**Agent knowledge (K01 to K03)**
+- Knowledge sources have owners. The tool sees only the ones the connected user can read, so a table can show "No" although an agent uses it.
 
 **Sensitive columns (C06)**
 - A column is potentially sensitive when column security is enabled or when its schema or display name contains a sensitive word. It can miss columns and report harmless ones.

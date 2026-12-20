@@ -31,9 +31,10 @@ namespace DataverseAgentReadiness.Tests.Rules
 
         public static string[] CheckColumns(this IColumnRule rule, TableInfo table) => CheckColumns(rule, table, SampleTables.SearchStatus);
 
-        /// <summary>Runs the whole catalog and returns "rule" or "rule column" for each finding.</summary>
+        /// <summary>Runs the whole catalog, without knowledge source unless the scan has some, and returns "rule" or "rule column" for each finding.</summary>
         public static IList<string> RunAll(ScanResult scan)
         {
+            if (scan.Knowledge == null) scan.Knowledge = new KnowledgeInfo();
             new RuleEngine(new RuleSettings()).Evaluate(scan);
             return scan.Findings
                 .Select(f => f.ColumnLogicalName == null ? f.RuleId : f.RuleId + " " + f.ColumnLogicalName)

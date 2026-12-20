@@ -50,7 +50,7 @@ namespace DataverseAgentReadiness.Model
         /// <summary>Readiness for Dataverse search (T04, T05, T07, T08); 0 when search is not provisioned.</summary>
         public double? SearchReadiness { get; set; }
 
-        /// <summary>Copilot knowledge enrichment (K01 to K03). Always null until those rules exist.</summary>
+        /// <summary>Description of the knowledge sources that use the table (K01); null when no agent uses it as knowledge.</summary>
         public double? Knowledge { get; set; }
 
         /// <summary>Number of potentially sensitive columns exposed to search (C06), also counted when the table is not scored.</summary>

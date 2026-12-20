@@ -22,7 +22,7 @@ namespace DataverseAgentReadiness.Tests.Ui
             Assert.AreEqual(3, rows[0].High);
             Assert.AreEqual(11, rows[0].Medium);
             Assert.AreEqual(3, rows[1].High);
-            Assert.AreEqual("Not evaluated", rows[0].Knowledge);
+            Assert.AreEqual("No", rows[0].Knowledge);
         }
 
         [TestMethod]
@@ -83,7 +83,7 @@ namespace DataverseAgentReadiness.Tests.Ui
 
         private static ScanResult Scan(SearchStatusInfo search, params TableInfo[] tables)
         {
-            var scan = new ScanResult { SearchStatus = search, Tables = tables.ToList() };
+            var scan = new ScanResult { SearchStatus = search, Knowledge = new KnowledgeInfo(), Tables = tables.ToList() };
             new RuleEngine(new RuleSettings()).Evaluate(scan);
             new ScoreCalculator(new RuleSettings()).Calculate(scan);
             return scan;

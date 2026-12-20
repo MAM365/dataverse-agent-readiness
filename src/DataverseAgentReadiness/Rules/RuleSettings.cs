@@ -11,6 +11,9 @@ namespace DataverseAgentReadiness.Rules
         /// <summary>Column descriptions shorter than this are reported by C02.</summary>
         public int MinimumColumnDescriptionLength { get; set; } = 20;
 
+        /// <summary>Knowledge source descriptions shorter than this are reported by K01.</summary>
+        public int MinimumKnowledgeDescriptionLength { get; set; } = 50;
+
         /// <summary>Also applies the column rules C01 to C05 to system and Microsoft columns.</summary>
         public bool IncludeSystemColumns { get; set; }
 

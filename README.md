@@ -3,9 +3,9 @@
 An open-source [XrmToolBox](https://www.xrmtoolbox.com/) tool that answers one question:
 **is this Dataverse data understandable and safe for an AI agent to use?**
 
-It scans table, column and choice metadata, Quick Find views and the Dataverse search status. It scores readiness per table and for the whole scan, and lists findings with what to do about them.
+It scans table, column and choice metadata, Quick Find views, the Dataverse search status and the Dataverse knowledge sources of your agents. It scores readiness per table and for the whole scan, and lists findings with what to do about them.
 
-> **Status:** early development (milestone M3). Not released yet: build it from source to try it.
+> **Status:** early development (milestone M4). Not released yet: build it from source to try it.
 
 ## Try the current build
 1. Connect to an environment, then click **Load solutions**.
@@ -27,16 +27,15 @@ Documentation and source: https://github.com/MAM365/dataverse-agent-readiness#re
 ## Features
 **Available now**
 - Readiness score per table and for the whole scan, explained in [rules.md](docs/rules.md#scoring).
-- 15 [rules](docs/rules.md) on descriptions, naming, Dataverse search, Quick Find and sensitive columns, with remediation steps.
+- 18 [rules](docs/rules.md) on descriptions, naming, Dataverse search, Quick Find, sensitive columns and Copilot Studio knowledge sources, with remediation steps.
 - Number of potentially sensitive columns exposed to search.
 
 **Planned for v1.0**
-- Rules on Copilot knowledge configuration (synonyms and glossary terms).
 - HTML, CSV and JSON reports.
 - AI-assisted descriptions (Azure OpenAI or an OpenAI-compatible endpoint). You review every suggestion, and only accepted ones are written, into an unmanaged solution you choose.
 
 ## Privacy
-The current version only reads metadata: it writes nothing to Dataverse and reads no business records. No telemetry.
+The current version only reads metadata and the configuration of agent knowledge sources. It writes nothing to Dataverse and reads no business records. No telemetry.
 
 ## Build from source
 Requirements: Windows and the .NET SDK (8 or later). Visual Studio is not required, because the .NET Framework 4.8 reference assemblies come from NuGet.

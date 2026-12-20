@@ -134,7 +134,8 @@ namespace DataverseAgentReadiness
                         new DataverseMetadataCollector(Service),
                         new DataverseQuickFindCollector(Service),
                         new DataverseSearchStatusCollector(Service, new CrmServiceClientWebApi(GetServiceClient())),
-                        new DataversePublisherCollector(Service));
+                        new DataversePublisherCollector(Service),
+                        new DataverseKnowledgeCollector(Service));
 
                     var result = collector.Collect(
                         tableIds,

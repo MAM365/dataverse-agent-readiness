@@ -41,4 +41,18 @@ namespace DataverseAgentReadiness.Rules
         /// <summary>Returns a finding, or null when the rule passes.</summary>
         Finding Evaluate(TableInfo table, ColumnInfo column, RuleContext context);
     }
+
+    /// <summary>A rule evaluated once per knowledge source that uses a scanned table.</summary>
+    public interface IKnowledgeSourceRule : IRule
+    {
+        /// <summary>Returns a finding, or null when the rule passes.</summary>
+        Finding Evaluate(KnowledgeSource source, RuleContext context);
+    }
+
+    /// <summary>A rule evaluated once per table used as agent knowledge, whatever its origin.</summary>
+    public interface IKnowledgeTableRule : IRule
+    {
+        /// <summary>Returns a finding, or null when the rule passes.</summary>
+        Finding Evaluate(TableInfo table, RuleContext context);
+    }
 }

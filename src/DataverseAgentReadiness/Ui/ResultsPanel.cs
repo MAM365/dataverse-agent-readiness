@@ -87,7 +87,7 @@ namespace DataverseAgentReadiness.Ui
             lblSensitive.BackColor = result.Score.SensitiveColumnCount > 0 ? GetColor(ScoreBand.NotReady) : Color.Empty;
             lblSensitive.Visible = true;
 
-            var environmentFindings = result.Findings.Where(f => f.TableLogicalName == null).ToList();
+            var environmentFindings = result.Findings.Where(f => f.IsEnvironment).ToList();
             lblEnvironmentFindings.Text = string.Join(Environment.NewLine, environmentFindings.Select(f => f.RuleId + " " + f.Severity + ": " + f.Message));
             lblEnvironmentFindings.Visible = environmentFindings.Count > 0;
 

@@ -30,12 +30,12 @@ namespace DataverseAgentReadiness.Ui
             }
 
             AppendFindingTotals(text, scan);
+            AppendKnowledge(text, scan.Knowledge);
             text.AppendLine();
 
-            var findingsByTable = scan.Findings.ToLookup(f => f.TableLogicalName);
             foreach (var table in scan.Tables.OrderBy(t => t.LogicalName))
             {
-                AppendTable(text, table, scan.SearchStatus, findingsByTable[table.LogicalName]);
+                AppendTable(text, table, scan.SearchStatus, scan.GetFindings(table));
             }
 
             if (scan.Issues.Any())
@@ -46,6 +46,31 @@ namespace DataverseAgentReadiness.Ui
             }
 
             return text.ToString();
+        }
+
+        private static void AppendKnowledge(StringBuilder text, KnowledgeInfo knowledge)
+        {
+            text.AppendLine("Agent knowledge sources: " + (knowledge == null ? "not evaluated" : knowledge.Sources.Count.ToString(CultureInfo.InvariantCulture)));
+            if (knowledge == null) return;
+
+            foreach (var source in knowledge.Sources.OrderBy(s => s.Name))
+            {
+                var termCount = 0;
+                knowledge.GlossaryTermCounts?.TryGetValue(source.Id, out termCount);
+                text.AppendLine("  " + source.Name + " (" + source.SearchType + "): " + string.Join(", ", source.Tables.Select(t => t.TableLogicalName)));
+                text.AppendLine("    Description: " + (string.IsNullOrWhiteSpace(source.Description) ? "(empty)" : source.Description));
+                text.AppendLine("    Glossary terms: " + (knowledge.GlossaryTermCounts == null ? "not evaluated" : termCount.ToString(CultureInfo.InvariantCulture)));
+                text.AppendLine("    Columns with synonyms: " + (knowledge.SynonymColumns == null ? "not evaluated" : FormatSynonyms(source, knowledge)));
+            }
+        }
+
+        private static string FormatSynonyms(KnowledgeSource source, KnowledgeInfo knowledge)
+        {
+            var columns = source.Tables
+                .Where(t => knowledge.SynonymColumns.ContainsKey(t.Id))
+                .SelectMany(t => knowledge.SynonymColumns[t.Id].Select(c => t.TableLogicalName + "." + c))
+                .ToList();
+            return columns.Count == 0 ? "none" : string.Join(", ", columns);
         }
 
         private static string FormatSearch(SearchStatusInfo search)
@@ -115,7 +140,7 @@ namespace DataverseAgentReadiness.Ui
             text.AppendLine("Findings: " + scan.Findings.Count);
             text.AppendLine("Findings by rule: "
                 + string.Join(", ", scan.Findings.GroupBy(f => f.RuleId).OrderBy(g => g.Key).Select(g => g.Key + " " + g.Count())));
-            foreach (var finding in scan.Findings.Where(f => f.TableLogicalName == null))
+            foreach (var finding in scan.Findings.Where(f => f.IsEnvironment))
                 text.AppendLine("  " + finding.RuleId + " " + finding.Severity + ": " + finding.Message);
         }
 

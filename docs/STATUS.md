@@ -9,7 +9,7 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M1 Model and collectors | Done, pushed |
 | M2 Rule engine, T01-T09 and C01-C06 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M3 Scoring and UI grids | Done, pushed, checked in XrmToolBox, GitHub Actions green |
-| M4 Knowledge collector, K01-K03 | Not started |
+| M4 Knowledge collector, K01-K03 | Coded and committed locally. Not pushed: waiting for the check in XrmToolBox |
 | M5 Exports and settings | Not started |
 | M6 AI descriptions, review and apply | Not started |
 | M7 Packaging, README, docs | Not started |
@@ -30,8 +30,19 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 - "Include managed tables" covers tables of origin Managed only. Microsoft tables stay, although Dataverse reports many of them as managed.
 - Release build: 0 warnings. Tests: 242 passed.
 
+## Done in M4
+- `DataverseKnowledgeCollector` reads the active knowledge sources, their tables, synonyms and glossary terms, once per scan.
+- K01 and K03 are reported once per source and shown under each of its tables; K02 once per table. C01 is High on knowledge tables.
+- Decision by the owner: K02 and K03 are Info and never change the score. The new agents experience has no synonyms or glossary, and Dataverse does not tell which experience a source comes from. The knowledge sub-score depends on K01 only.
+- Release build: 0 warnings. Tests: 269 passed.
+
+## Left in M4
+1. Check in XrmToolBox with one classic-experience agent that uses `mam_servicecontract` as knowledge (one column with a synonym, no glossary term), then add the new numbers below.
+2. Check whether the environment contains sources that nobody created in Copilot Studio: `dvtablesearch` also has Microsoft 365 and app fields. The Details tab lists every source.
+3. Push once the owner confirms, then check GitHub Actions.
+
 ## Reference numbers
-Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
+Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings and no knowledge source. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
 
 | Scope | Expected result |
 |---|---|
@@ -39,15 +50,11 @@ Checked in XrmToolBox on the test environment on 2026-12-20, with the default se
 | Agent Readiness Samples | 21 findings: 16 on `mam_prj1` (including C06 on `mam_iban`) and 5 on `mam_servicecontract`. `mam_prj1` 18, `mam_servicecontract` 74 (capped: not indexed), environment 43, Not ready. Sensitive columns 1 |
 
 ## Open points
-**M3**
-- When the repository becomes public, the icon URL in the `.nuspec` starts to resolve. Remind the owner.
-
 **Later**
-- M4: verify the table-name column of `dvtablesearchentity`.
 - M5: include the sensitive column counter in the HTML, CSV and JSON exports.
 - M5: save and edit `RuleSettings` with `SettingsManager`. Until then, every rule setting, including the always-include list, can only be changed in code.
 - M6: verify the retrieve-then-update pattern for descriptions.
-- M7: rewrite the `.nuspec` description, which announces features that did not exist in M3 (Copilot knowledge, fixes), to match what is released.
+- M7: rewrite the `.nuspec` description, which announces features that do not exist yet (fixes), to match what is released.
 - M7: use full URLs in the README for `docs/rules.md` and `LICENSE`; relative links may not work on the NuGet page.
 - M7: the README and the Help button point to the GitHub README. Point them to the documentation article on mustaphaamrani.com (spec 5.8) once it is published.
 - Before v1.0: validate the Microsoft table criterion on a Sales or Service environment (see "Known limits" in rules.md).

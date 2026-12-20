@@ -23,7 +23,7 @@ namespace DataverseAgentReadiness.Tests.Rules
         public void Catalog_HasEachRuleOnce()
         {
             CollectionAssert.AreEqual(
-                new[] { "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "C01", "C02", "C03", "C04", "C05", "C06" },
+                new[] { "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "C01", "C02", "C03", "C04", "C05", "C06", "K01", "K02", "K03" },
                 RuleEngine.CreateCatalog().Select(r => r.Id).ToArray());
         }
 

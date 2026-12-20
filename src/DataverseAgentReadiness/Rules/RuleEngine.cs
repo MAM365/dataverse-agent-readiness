@@ -35,7 +35,8 @@ namespace DataverseAgentReadiness.Rules
                 new T04ChangeTrackingDisabled(), new T05TableNotIndexed(), new T06TableCannotBeIndexed(),
                 new T07QuickFindOnlyPrimaryName(), new T08UnsupportedFindColumns(), new T09SearchNotProvisioned(),
                 new C01ColumnDescriptionEmpty(), new C02ColumnDescriptionTooShort(), new C03ColumnNameTechnical(),
-                new C04AmbiguousValueWithoutDescription(), new C05ChoiceOptionsWithoutDescription(), new C06SensitiveColumnSearchable()
+                new C04AmbiguousValueWithoutDescription(), new C05ChoiceOptionsWithoutDescription(), new C06SensitiveColumnSearchable(),
+                new K01KnowledgeSourceDescription(), new K02ColumnsWithoutSynonyms(), new K03NoGlossaryTerm()
             };
         }
 
@@ -45,7 +46,7 @@ namespace DataverseAgentReadiness.Rules
             if (scan == null) throw new ArgumentNullException(nameof(scan));
 
             Classify(scan);
-            var context = new RuleContext(settings, scan.SearchStatus);
+            var context = new RuleContext(settings, scan.SearchStatus, scan.Knowledge);
 
             foreach (var rule in rules)
             {
@@ -58,6 +59,12 @@ namespace DataverseAgentReadiness.Rules
 
                 if (rule is IEnvironmentRule environmentRule)
                     Run(scan, rule.Id, null, null, () => environmentRule.Evaluate(context));
+
+                if (rule is IKnowledgeSourceRule sourceRule)
+                {
+                    foreach (var source in context.Knowledge.Sources.Where(s => scan.Tables.Any(t => s.GetTables(t.LogicalName).Any())))
+                        Run(scan, rule.Id, null, null, () => sourceRule.Evaluate(source, context), source);
+                }
 
                 foreach (var table in scan.Tables)
                     EvaluateTable(scan, table, rule, context);
@@ -80,6 +87,9 @@ namespace DataverseAgentReadiness.Rules
             if (rule is ITableRule tableRule && TableScope.IsInScope(table, tableRule, settings))
                 Run(scan, rule.Id, table, null, () => tableRule.Evaluate(table, context));
 
+            if (rule is IKnowledgeTableRule knowledgeRule && context.IsUsedAsKnowledge(table))
+                Run(scan, rule.Id, table, null, () => knowledgeRule.Evaluate(table, context));
+
             if (!(rule is IColumnRule columnRule)) return;
 
             foreach (var column in table.Columns)
@@ -89,7 +99,7 @@ namespace DataverseAgentReadiness.Rules
             }
         }
 
-        private static void Run(ScanResult scan, string ruleId, TableInfo table, ColumnInfo column, Func<Finding> evaluate)
+        private static void Run(ScanResult scan, string ruleId, TableInfo table, ColumnInfo column, Func<Finding> evaluate, KnowledgeSource source = null)
         {
             try
             {
@@ -100,10 +110,12 @@ namespace DataverseAgentReadiness.Rules
             {
                 scan.Issues.Add(new CollectionIssue
                 {
-                    Scope = ruleId + (table == null ? string.Empty : " on " + table.LogicalName) + (column == null ? string.Empty : "." + column.LogicalName),
+                    Scope = ruleId + (table == null ? string.Empty : " on " + table.LogicalName) + (column == null ? string.Empty : "." + column.LogicalName)
+                        + (source == null ? string.Empty : " on knowledge source " + source.Name),
                     RuleId = ruleId,
                     TableLogicalName = table?.LogicalName,
                     ColumnLogicalName = column?.LogicalName,
+                    KnowledgeSourceId = source?.Id,
                     Message = ex.Message
                 });
             }

@@ -16,21 +16,24 @@ namespace DataverseAgentReadiness.Collectors
         private readonly IQuickFindCollector quickFind;
         private readonly ISearchStatusCollector searchStatus;
         private readonly IPublisherCollector publishers;
+        private readonly IKnowledgeCollector knowledge;
 
         /// <summary>Creates the collector.</summary>
         public ScanCollector(
             IMetadataCollector metadata,
             IQuickFindCollector quickFind,
             ISearchStatusCollector searchStatus,
-            IPublisherCollector publishers)
+            IPublisherCollector publishers,
+            IKnowledgeCollector knowledge)
         {
             this.metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
             this.quickFind = quickFind ?? throw new ArgumentNullException(nameof(quickFind));
             this.searchStatus = searchStatus ?? throw new ArgumentNullException(nameof(searchStatus));
             this.publishers = publishers ?? throw new ArgumentNullException(nameof(publishers));
+            this.knowledge = knowledge ?? throw new ArgumentNullException(nameof(knowledge));
         }
 
-        /// <summary>Collects the environment, the search status, the publishers and every requested table.</summary>
+        /// <summary>Collects the environment, the search status, the publishers, the knowledge sources and every requested table.</summary>
         /// <param name="tableIds">Metadata ids of the tables to collect.</param>
         /// <param name="reportProgress">Called before each table with (percent, message); may be null.</param>
         /// <param name="isCancellationRequested">Polled before each table; may be null.</param>
@@ -43,11 +46,25 @@ namespace DataverseAgentReadiness.Collectors
             result.Environment = metadata.GetEnvironment();
             result.SearchStatus = Try(result, DataverseConstants.SearchStatusMessage, () => searchStatus.GetSearchStatus());
             result.Publishers = Try(result, "Publishers", () => publishers.GetPublishers());
+            result.Knowledge = CollectKnowledge(result);
 
             CollectTables(result, ids, reportProgress, isCancellationRequested);
 
             result.Duration = stopwatch.Elapsed;
             return result;
+        }
+
+        private KnowledgeInfo CollectKnowledge(ScanResult result)
+        {
+            var sources = Try(result, "Knowledge sources", () => knowledge.GetSources());
+            if (sources == null) return null;
+
+            var info = new KnowledgeInfo { Sources = sources };
+            if (sources.Count == 0) return info;
+
+            info.SynonymColumns = Try(result, "Synonyms", () => knowledge.GetSynonymColumns());
+            info.GlossaryTermCounts = Try(result, "Glossary terms", () => knowledge.GetGlossaryTermCounts());
+            return info;
         }
 
         private void CollectTables(ScanResult result, List<Guid> ids, Action<int, string> reportProgress, Func<bool> isCancellationRequested)

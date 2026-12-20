@@ -57,17 +57,8 @@ namespace DataverseAgentReadiness.Ui
         /// <summary>Returns one row per table: lowest scores first, then tables without a score, those with the most serious findings first.</summary>
         public static IList<TableRow> GetTables(ScanResult scan)
         {
-            var findings = scan.Findings.ToLookup(f => f.TableLogicalName);
             return scan.Tables
-                .Select(t => new TableRow
-                {
-                    Table = t,
-                    High = findings[t.LogicalName].Count(f => f.Severity == Severity.High),
-                    Medium = findings[t.LogicalName].Count(f => f.Severity == Severity.Medium),
-                    Low = findings[t.LogicalName].Count(f => f.Severity == Severity.Low),
-                    SearchStatus = GetSearchStatus(t, scan.SearchStatus),
-                    Knowledge = NotEvaluated
-                })
+                .Select(t => CreateTableRow(scan, t))
                 .OrderBy(r => r.Table.Score?.Value ?? int.MaxValue)
                 .ThenByDescending(r => r.High)
                 .ThenByDescending(r => r.Medium)
@@ -79,12 +70,11 @@ namespace DataverseAgentReadiness.Ui
         /// <summary>Returns the findings of one table, most serious first.</summary>
         public static IList<FindingRow> GetFindings(ScanResult scan, TableInfo table)
         {
-            return scan.Findings
-                .Where(f => f.TableLogicalName == table.LogicalName)
+            return scan.GetFindings(table)
                 .OrderByDescending(f => f.Severity)
                 .ThenBy(f => f.RuleId)
                 .ThenBy(f => f.ColumnLogicalName)
-                .Select(f => ToRow(f, f.ColumnLogicalName == null ? "Table" : "Column " + f.ColumnLogicalName))
+                .Select(f => ToRow(f, GetObjectName(scan, f)))
                 .ToList();
         }
 
@@ -92,10 +82,32 @@ namespace DataverseAgentReadiness.Ui
         public static IList<FindingRow> GetEnvironment(ScanResult scan)
         {
             return scan.Findings
-                .Where(f => f.TableLogicalName == null)
+                .Where(f => f.IsEnvironment)
                 .Select(f => ToRow(f, "Environment"))
                 .Concat(scan.Issues.Select(i => new FindingRow { RuleId = i.RuleId ?? string.Empty, Object = i.Scope, Message = NotEvaluated + ": " + i.Message }))
                 .ToList();
+        }
+
+        private static TableRow CreateTableRow(ScanResult scan, TableInfo table)
+        {
+            var findings = scan.GetFindings(table).ToList();
+            return new TableRow
+            {
+                Table = table,
+                High = findings.Count(f => f.Severity == Severity.High),
+                Medium = findings.Count(f => f.Severity == Severity.Medium),
+                Low = findings.Count(f => f.Severity == Severity.Low),
+                SearchStatus = GetSearchStatus(table, scan.SearchStatus),
+                Knowledge = scan.Knowledge == null ? NotEvaluated : scan.Knowledge.GetSources(table.LogicalName).Any() ? "Yes" : "No"
+            };
+        }
+
+        private static string GetObjectName(ScanResult scan, Finding finding)
+        {
+            if (!finding.KnowledgeSourceId.HasValue) return finding.ColumnLogicalName == null ? "Table" : "Column " + finding.ColumnLogicalName;
+
+            var source = scan.Knowledge.Sources.First(s => s.Id == finding.KnowledgeSourceId);
+            return "Knowledge source " + source.Name + " (" + source.SearchType + ")";
         }
 
         private static FindingRow ToRow(Finding finding, string objectName)

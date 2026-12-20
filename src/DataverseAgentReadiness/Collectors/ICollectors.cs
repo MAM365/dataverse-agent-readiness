@@ -37,6 +37,19 @@ namespace DataverseAgentReadiness.Collectors
         IList<PublisherInfo> GetPublishers();
     }
 
+    /// <summary>Reads the Dataverse knowledge sources of the agents.</summary>
+    public interface IKnowledgeCollector
+    {
+        /// <summary>Returns the active knowledge sources with their tables.</summary>
+        IList<KnowledgeSource> GetSources();
+
+        /// <summary>Returns the columns with synonyms, by <see cref="KnowledgeTable.Id"/>.</summary>
+        IDictionary<Guid, ISet<string>> GetSynonymColumns();
+
+        /// <summary>Returns the number of glossary terms, by <see cref="KnowledgeSource.Id"/>.</summary>
+        IDictionary<Guid, int> GetGlossaryTermCounts();
+    }
+
     /// <summary>Reads the Quick Find view of a table.</summary>
     public interface IQuickFindCollector
     {

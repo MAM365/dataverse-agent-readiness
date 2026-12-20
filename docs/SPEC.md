@@ -32,7 +32,7 @@ Give makers, functional consultants and architects a **score per table and per e
 | Functional consultant / maker | Know which tables to improve before adding them as agent knowledge |
 | Solution architect | Environment-wide readiness report for a design review or a go-live gate |
 | Governance / CoE lead | Detect sensitive columns exposed to search, track progress over time |
-| Copilot Studio agent builder | Check that knowledge-source tables have synonyms and glossary terms |
+| Copilot Studio agent builder | Check that knowledge-source tables are well described, with synonyms and glossary terms where available |
 
 ## 4. Scope
 
@@ -77,11 +77,11 @@ All Dataverse calls run asynchronously using XrmToolBox `WorkAsync` so the UI ne
 | Quick Find view | `savedquery` where `returnedtypecode = <table>` and `querytype = 4`; parse `fetchxml` (filter conditions with `value="{0}"` = Find columns) and `layoutxml` (View columns) | [TO VERIFY parsing rules on a real org] |
 | Dataverse search status | Web API function `searchstatus` (GET, no parameters), called through `CrmServiceClient.ExecuteCrmWebRequest` ([Learn](https://learn.microsoft.com/dotnet/api/microsoft.xrm.tooling.connector.crmserviceclient.executecrmwebrequest)) because the SDK message failed on a real environment ("Expected non-empty Guid."). Only OAuth, client secret and certificate connections are supported; other types are reported as "Not evaluated". The `response` property is a JSON string containing: `value.status` (notprovisioned / provisioninginprogress / provisioned), `value.entitystatusresults[]` with `entitylogicalname`, `entitystatus`, `searchableindexedfieldinfomap` | [VERIFIED - learn.microsoft.com/power-apps/developer/data-platform/search/statistics-status] |
 | Search index size | SDK message `searchstatistics` (`storagesizeinbytes`, `documentcount`) - informational only | [VERIFIED] |
-| Agent knowledge sources | Table `dvtablesearch` (name, description, searchtype, knowledgeconfig) and child `dvtablesearchentity` | [VERIFIED table exists; TO VERIFY column holding the table logical name on dvtablesearchentity] |
+| Agent knowledge sources | Active records of table `dvtablesearch` (`name`, `description`, `searchtype`) and child `dvtablesearchentity` (`entitylogicalname` = table logical name, lookup `dvtablesearch`) | [VERIFIED - learn.microsoft.com/power-apps/developer/data-platform/reference/entities/dvtablesearchentity] |
 | Synonyms | Table `copilotsynonyms`: `columnlogicalname`, `synonyms`, `description`, lookup `skillentity` -> `dvtablesearchentity` | [VERIFIED] |
 | Glossary | Table `copilotglossaryterm`: `term`, `description`, lookup `skill` -> `dvtablesearch` | [VERIFIED] |
 
-If a Copilot table (`dvtablesearch`, `copilotsynonyms`, `copilotglossaryterm`) does not exist or is not readable in the environment, the K-rules are marked "Not applicable" and the knowledge sub-score is excluded (weights redistributed). Never fail the scan for that reason.
+If a Copilot table (`dvtablesearch`, `copilotsynonyms`, `copilotglossaryterm`) does not exist or is not readable in the environment, the K-rules that need it are marked "Not evaluated" and, when the sources themselves cannot be read, the knowledge sub-score is excluded (weights redistributed). Never fail the scan for that reason.
 
 Language handling: read `Label.UserLocalizedLabel` first, then the `LocalizedLabels` entry matching the organization base language (`organization.languagecode`). Report which language was evaluated.
 
@@ -125,13 +125,15 @@ All rules apply to Customer and Managed tables. On Microsoft tables, C06 applies
 | C05 | Choice column: one or more options have an empty description | Low | AI (v1.1) |
 | C06 | Potentially sensitive column indexed by Dataverse search, checked on every readable column including system columns: `IsSecured` = true OR name matches the sensitive dictionary (email, phone, mobile, birth, ssn, nationalid, passport, iban, bic, salary, password, token, secret, health, religion...) AND present in `searchableindexedfieldinfomap` or Quick Find columns; the message tells the two cases apart. Quick Find columns are ignored when the table can never be indexed. Names are the schema and display names; words of 4 letters or fewer must match a whole word | High (governance) | Manual |
 
-**Knowledge rules** (only for tables referenced by a `dvtablesearch` record)
+**Knowledge rules** (only for knowledge sources and tables referenced by an active `dvtablesearch` record and included in the scan). K01 and K03 are reported once per source, and shown under each of its tables.
 
 | ID | Rule | Severity | Fixable |
 |---|---|---|---|
 | K01 | Knowledge source (`dvtablesearch`) has an empty or short (<50 chars) description | Medium | Manual (v1.2: AI) |
-| K02 | Table used as knowledge has custom columns without any `copilotsynonyms` row | Low | v1.2 |
-| K03 | Knowledge source has zero glossary terms (`copilotglossaryterm`) | Low | v1.2 |
+| K02 | Table used as knowledge has in-scope columns without synonyms in any of its sources (one finding per table) | Info | Manual (v1.2: write) |
+| K03 | Knowledge source has zero glossary terms (`copilotglossaryterm`) | Info | Manual (v1.2: write) |
+
+K02 and K03 are for information and never change the score. In the new agents experience, Dataverse sources have no synonyms or glossary and rely on table and column descriptions ([Learn](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/knowledge-add-dataverse-tables#known-limitations)). No documented field of `dvtablesearch` or `bot` tells which experience a source comes from, so the messages say that synonyms and glossary terms are optional and not always available.
 
 The sensitive-name dictionary and all thresholds must be configurable in Settings (JSON file in the XrmToolBox settings folder) and documented in the README.
 
@@ -145,7 +147,7 @@ Per table, each sub-score is 0-100, then weighted:
 | Table description | 10 | 100 if T01 and T02 pass, 50 if only T02 fails, 0 otherwise |
 | Naming quality | 15 | % of table + in-scope columns passing T03/C03 |
 | Search readiness | 20 | % of T04, T05, T07 and T08 passing (25 points each when all four are evaluated). 0 when T09 fails. A table that can never be indexed (T06) fails T05 |
-| Knowledge enrichment | 15 | Only if table is used as knowledge: average of K01/K02/K03 pass (100/0). Otherwise excluded and weights renormalised |
+| Knowledge enrichment | 15 | Only if the table is used as knowledge: 100 when all its sources pass K01, 0 otherwise. K02 and K03 do not count. If the table is not used as knowledge, excluded and weights renormalised |
 
 **What is left out.** A check that was not evaluated, or that does not apply to the table, counts neither as passed nor as failed. A sub-score without any evaluated check is excluded and the weights are renormalised.
 
@@ -247,7 +249,7 @@ Rules, scoring, prompt building and parsing must be **pure and unit-testable** w
 6. README covers install, permissions, rules, scoring, privacy, AI setup, and links to the blog.
 
 ## 9. Open questions
-1. Exact column on `dvtablesearchentity` that stores the table logical name (verify in the entity reference).
+1. Resolved: `dvtablesearchentity.entitylogicalname` stores the table logical name.
 2. Whether XrmToolBox exposes shared AI settings since it depends on `Microsoft.Extensions.AI`.
 3. Framework folder convention in current Tool Library packages.
 4. Final tool name and icon (check name availability in the Tool Library and on NuGet).

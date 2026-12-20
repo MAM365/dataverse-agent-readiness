@@ -56,7 +56,7 @@ namespace DataverseAgentReadiness.Scoring
             if (scan == null) throw new ArgumentNullException(nameof(scan));
 
             var checks = new Checks(scan);
-            var context = new RuleContext(settings, scan.SearchStatus);
+            var context = new RuleContext(settings, scan.SearchStatus, scan.Knowledge);
             foreach (var table in scan.Tables)
                 table.Score = ScoreTable(table, context, checks);
 
@@ -94,6 +94,7 @@ namespace DataverseAgentReadiness.Scoring
             score.TableDescription = GetTableDescription(table, context, checks);
             score.Naming = GetNaming(table, columns, context, checks);
             score.SearchReadiness = GetSearchReadiness(table, context, checks);
+            score.Knowledge = GetKnowledge(table, context, checks);
             score.Value = Combine(score);
 
             // The lowest cap comes last, so it wins when both apply.
@@ -189,6 +190,16 @@ namespace DataverseAgentReadiness.Scoring
             return GetPassRate(results);
         }
 
+        /// <summary>Only K01 counts: K02 and K03 are for information, because not every knowledge source supports synonyms and a glossary.</summary>
+        private static double? GetKnowledge(TableInfo table, RuleContext context, Checks checks)
+        {
+            if (!context.IsUsedAsKnowledge(table)) return null;
+
+            var sources = context.Knowledge.GetSources(table.LogicalName).ToList();
+            if (sources.Any(s => checks.HasFinding("K01", s))) return 0;
+            return sources.Any(s => checks.IsNotEvaluated("K01", s)) ? (double?)null : 100;
+        }
+
         private bool IsInScope(string ruleId, TableInfo table) => TableScope.IsInScope(table, (ITableRule)rules[ruleId], settings);
 
         private bool IsEvaluated(string ruleId, TableInfo table, RuleContext context, Checks checks)
@@ -211,8 +222,8 @@ namespace DataverseAgentReadiness.Scoring
 
             public Checks(ScanResult scan)
             {
-                findings = new HashSet<string>(scan.Findings.Select(f => Key(f.RuleId, f.TableLogicalName, f.ColumnLogicalName)));
-                notEvaluated = new HashSet<string>(scan.Issues.Where(i => i.RuleId != null).Select(i => Key(i.RuleId, i.TableLogicalName, i.ColumnLogicalName)));
+                findings = new HashSet<string>(scan.Findings.Select(f => Key(f.RuleId, f.TableLogicalName, f.ColumnLogicalName, f.KnowledgeSourceId)));
+                notEvaluated = new HashSet<string>(scan.Issues.Where(i => i.RuleId != null).Select(i => Key(i.RuleId, i.TableLogicalName, i.ColumnLogicalName, i.KnowledgeSourceId)));
                 IsSearchMissing = scan.Findings.Any(f => f.RuleId == "T09");
             }
 
@@ -222,7 +233,11 @@ namespace DataverseAgentReadiness.Scoring
 
             public bool IsNotEvaluated(string ruleId, TableInfo table, ColumnInfo column = null) => notEvaluated.Contains(Key(ruleId, table.LogicalName, column?.LogicalName));
 
-            private static string Key(string ruleId, string table, string column) => ruleId + "|" + table + "|" + column;
+            public bool HasFinding(string ruleId, KnowledgeSource source) => findings.Contains(Key(ruleId, null, null, source.Id));
+
+            public bool IsNotEvaluated(string ruleId, KnowledgeSource source) => notEvaluated.Contains(Key(ruleId, null, null, source.Id));
+
+            private static string Key(string ruleId, string table, string column, Guid? sourceId = null) => ruleId + "|" + table + "|" + column + "|" + sourceId;
         }
     }
 }
