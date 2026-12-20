@@ -16,28 +16,35 @@ namespace DataverseAgentReadiness.Tests.Collectors
         private readonly List<QueryExpression> queries = new List<QueryExpression>();
 
         [TestMethod]
-        public void GetSources_ReturnsActiveSourcesWithTheirTables()
+        public void GetSources_ReturnsActiveSourcesWithTheirTablesAndAgents()
         {
-            var source = Create(query => query.EntityName == "dvtablesearch"
-                ? new[] { new Entity("dvtablesearch", sourceId) { ["name"] = "Contracts", ["description"] = "All contracts", ["searchtype"] = new OptionSetValue(0) } }
-                : new[]
-                {
-                    new Entity("dvtablesearchentity", tableId) { ["entitylogicalname"] = "mam_servicecontract", ["dvtablesearch"] = new EntityReference("dvtablesearch", sourceId) },
-                    new Entity("dvtablesearchentity", Guid.NewGuid()) { ["entitylogicalname"] = "account", ["dvtablesearch"] = new EntityReference("dvtablesearch", Guid.NewGuid()) },
-                    new Entity("dvtablesearchentity", Guid.NewGuid())
-                }).GetSources().Single();
+            var unusedId = Guid.NewGuid();
+            var sources = Create(query => Answer(query, unusedId)).GetSources();
 
+            var source = sources.Single(s => s.Id == sourceId);
             Assert.AreEqual("Contracts", source.Name);
-            Assert.AreEqual("All contracts", source.Description);
             Assert.AreEqual("Dataverse search", source.SearchType);
             Assert.AreEqual(tableId, source.Tables.Single().Id);
             Assert.AreEqual("mam_servicecontract", source.Tables.Single().TableLogicalName);
-            foreach (var query in queries)
-            {
-                var condition = query.Criteria.Conditions.Single();
-                Assert.AreEqual("statecode", condition.AttributeName);
-                Assert.AreEqual(0, condition.Values.Single());
-            }
+            Assert.AreEqual("Helper", source.Usages.Single().AgentName);
+            Assert.AreEqual("All contracts", source.Usages.Single().Description);
+
+            var unused = sources.Single(s => s.Id == unusedId);
+            Assert.AreEqual("msft_system", unused.Name);
+            Assert.AreEqual(0, unused.Usages.Count);
+            Assert.AreEqual("account", unused.Tables.Single().TableLogicalName);
+        }
+
+        [TestMethod]
+        public void GetSources_ReadsActiveRecordsAndKnowledgeComponentsOfAgents()
+        {
+            Create(query => Answer(query, Guid.NewGuid())).GetSources();
+
+            Assert.IsTrue(queries.All(q => q.Criteria.Conditions.Any(c => c.AttributeName == "statecode" && 0.Equals(c.Values.Single()))));
+            var components = queries.Single(q => q.EntityName == "botcomponent");
+            Assert.AreEqual(16, components.Criteria.Conditions.Single(c => c.AttributeName == "componenttype").Values.Single());
+            Assert.AreEqual(ConditionOperator.NotNull, components.Criteria.Conditions.Single(c => c.AttributeName == "parentbotid").Operator);
+            Assert.AreEqual("botcomponent_dvtablesearch", components.LinkEntities.Single().LinkToEntityName);
         }
 
         [TestMethod]
@@ -67,6 +74,37 @@ namespace DataverseAgentReadiness.Tests.Collectors
             var term = new Entity("copilotglossaryterm") { ["skill"] = new EntityReference("dvtablesearch", sourceId) };
 
             Assert.AreEqual(2, Create(query => new[] { term, term, new Entity("copilotglossaryterm") }).GetGlossaryTermCounts()[sourceId]);
+        }
+
+        private IEnumerable<Entity> Answer(QueryExpression query, Guid unusedId)
+        {
+            switch (query.EntityName)
+            {
+                case "dvtablesearch":
+                    return new[]
+                    {
+                        new Entity("dvtablesearch", sourceId) { ["name"] = "Contracts_x1y2", ["searchtype"] = new OptionSetValue(0) },
+                        new Entity("dvtablesearch", unusedId) { ["name"] = "msft_system", ["searchtype"] = new OptionSetValue(0) }
+                    };
+                case "dvtablesearchentity":
+                    return new[]
+                    {
+                        new Entity("dvtablesearchentity", tableId) { ["entitylogicalname"] = "mam_servicecontract", ["dvtablesearch"] = new EntityReference("dvtablesearch", sourceId) },
+                        new Entity("dvtablesearchentity", Guid.NewGuid()) { ["entitylogicalname"] = "account", ["dvtablesearch"] = new EntityReference("dvtablesearch", unusedId) },
+                        new Entity("dvtablesearchentity", Guid.NewGuid())
+                    };
+                default:
+                    return new[]
+                    {
+                        new Entity("botcomponent", Guid.NewGuid())
+                        {
+                            ["name"] = "Contracts",
+                            ["description"] = "All contracts",
+                            ["parentbotid"] = new EntityReference("bot", Guid.NewGuid()) { Name = "Helper" },
+                            ["source.dvtablesearchid"] = new AliasedValue("botcomponent_dvtablesearch", "dvtablesearchid", sourceId)
+                        }
+                    };
+            }
         }
 
         private Entity Synonyms(string column, string synonyms)

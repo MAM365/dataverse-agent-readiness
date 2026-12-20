@@ -4,11 +4,14 @@ using System.Linq;
 
 namespace DataverseAgentReadiness.Model
 {
-    /// <summary>Dataverse knowledge sources of the agents, as far as the connected user can read them.</summary>
+    /// <summary>Dataverse knowledge sources, as far as the connected user can read them.</summary>
     public sealed class KnowledgeInfo
     {
-        /// <summary>Active knowledge sources.</summary>
+        /// <summary>Active knowledge sources used by at least one agent.</summary>
         public IList<KnowledgeSource> Sources { get; set; } = new List<KnowledgeSource>();
+
+        /// <summary>Active knowledge sources that no agent uses, such as those created by Microsoft. Rules and scores ignore them.</summary>
+        public IList<KnowledgeSource> IgnoredSources { get; set; } = new List<KnowledgeSource>();
 
         /// <summary>Logical names of the columns with synonyms, by <see cref="KnowledgeTable.Id"/>; null when they could not be read.</summary>
         public IDictionary<Guid, ISet<string>> SynonymColumns { get; set; }
@@ -26,11 +29,11 @@ namespace DataverseAgentReadiness.Model
         /// <summary>Record id.</summary>
         public Guid Id { get; set; }
 
-        /// <summary>Name shown in Copilot Studio.</summary>
+        /// <summary>Name shown in Copilot Studio, or the technical name when no agent uses the source.</summary>
         public string Name { get; set; }
 
-        /// <summary>Description used by the agent to decide when to use the source.</summary>
-        public string Description { get; set; }
+        /// <summary>Agents that use the source.</summary>
+        public IList<KnowledgeUsage> Usages { get; set; } = new List<KnowledgeUsage>();
 
         /// <summary>Kind of search, e.g. "Dataverse search".</summary>
         public string SearchType { get; set; }
@@ -43,6 +46,19 @@ namespace DataverseAgentReadiness.Model
         {
             return Tables.Where(t => string.Equals(t.TableLogicalName, tableLogicalName, StringComparison.OrdinalIgnoreCase));
         }
+    }
+
+    /// <summary>Use of a knowledge source by an agent (<c>botcomponent</c> of type "Knowledge Source").</summary>
+    public sealed class KnowledgeUsage
+    {
+        /// <summary>Name of the knowledge source in this agent.</summary>
+        public string Name { get; set; }
+
+        /// <summary>Name of the agent.</summary>
+        public string AgentName { get; set; }
+
+        /// <summary>Description the agent uses to decide when to search the source.</summary>
+        public string Description { get; set; }
     }
 
     /// <summary>A table of a knowledge source (<c>dvtablesearchentity</c>).</summary>

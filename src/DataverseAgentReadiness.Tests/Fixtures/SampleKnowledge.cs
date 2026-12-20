@@ -17,7 +17,7 @@ namespace DataverseAgentReadiness.Tests.Fixtures
             {
                 Id = Guid.NewGuid(),
                 Name = name,
-                Description = description,
+                Usages = { new KnowledgeUsage { Name = name, AgentName = "Helper", Description = description } },
                 SearchType = "Dataverse search",
                 Tables = tables.Select(t => new KnowledgeTable { Id = Guid.NewGuid(), TableLogicalName = t }).ToList()
             };

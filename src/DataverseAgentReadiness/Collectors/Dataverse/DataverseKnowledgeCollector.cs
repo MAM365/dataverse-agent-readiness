@@ -8,8 +8,9 @@ using Microsoft.Xrm.Sdk.Query;
 namespace DataverseAgentReadiness.Collectors.Dataverse
 {
     /// <summary>
-    /// Reads the active records of <c>dvtablesearch</c>, <c>dvtablesearchentity</c>, <c>copilotsynonyms</c> and <c>copilotglossaryterm</c>.
+    /// Reads the active records of <c>dvtablesearch</c>, <c>botcomponent</c>, <c>dvtablesearchentity</c>, <c>copilotsynonyms</c> and <c>copilotglossaryterm</c>.
     /// Columns: https://learn.microsoft.com/power-apps/developer/data-platform/reference/entities/dvtablesearch and
+    /// https://learn.microsoft.com/power-apps/developer/data-platform/reference/entities/botcomponent and
     /// https://learn.microsoft.com/power-apps/developer/data-platform/reference/entities/dvtablesearchentity and
     /// https://learn.microsoft.com/power-apps/developer/data-platform/reference/entities/copilotsynonyms and
     /// https://learn.microsoft.com/power-apps/developer/data-platform/reference/entities/copilotglossaryterm
@@ -17,6 +18,8 @@ namespace DataverseAgentReadiness.Collectors.Dataverse
     public sealed class DataverseKnowledgeCollector : IKnowledgeCollector
     {
         private const int ActiveState = 0;
+        private const int KnowledgeSourceComponentType = 16;
+        private const string SourceIdAlias = "source.dvtablesearchid";
 
         private readonly IOrganizationService service;
 
@@ -29,12 +32,11 @@ namespace DataverseAgentReadiness.Collectors.Dataverse
         /// <inheritdoc />
         public IList<KnowledgeSource> GetSources()
         {
-            var sources = RetrieveActive("dvtablesearch", "name", "description", "searchtype")
+            var sources = RetrieveActive("dvtablesearch", "name", "searchtype")
                 .Select(e => new KnowledgeSource
                 {
                     Id = e.Id,
                     Name = e.GetAttributeValue<string>("name"),
-                    Description = e.GetAttributeValue<string>("description"),
                     SearchType = FormatSearchType(e.GetAttributeValue<OptionSetValue>("searchtype")?.Value)
                 })
                 .ToList();
@@ -44,8 +46,13 @@ namespace DataverseAgentReadiness.Collectors.Dataverse
                 .ToLookup(
                     e => e.GetAttributeValue<EntityReference>("dvtablesearch")?.Id,
                     e => new KnowledgeTable { Id = e.Id, TableLogicalName = e.GetAttributeValue<string>("entitylogicalname") });
+            var usages = GetUsages();
             foreach (var source in sources)
+            {
                 source.Tables = tables[source.Id].ToList();
+                source.Usages = usages[source.Id].ToList();
+                if (source.Usages.Count > 0) source.Name = string.Join(", ", source.Usages.Select(u => u.Name).Distinct());
+            }
 
             return sources;
         }
@@ -70,11 +77,38 @@ namespace DataverseAgentReadiness.Collectors.Dataverse
                 .ToDictionary(g => g.Key, g => g.Count());
         }
 
+        /// <summary>The description typed in Copilot Studio is on the component of the agent; the one of <c>dvtablesearch</c> stays empty.</summary>
+        private ILookup<Guid, KnowledgeUsage> GetUsages()
+        {
+            var query = CreateActiveQuery("botcomponent", "name", "description", "parentbotid");
+            query.Criteria.AddCondition("componenttype", ConditionOperator.Equal, KnowledgeSourceComponentType);
+            query.Criteria.AddCondition("parentbotid", ConditionOperator.NotNull);
+            var link = query.AddLink("botcomponent_dvtablesearch", "botcomponentid", "botcomponentid");
+            link.EntityAlias = "source";
+            link.Columns = new ColumnSet("dvtablesearchid");
+
+            return QueryPager.RetrieveAll(service, query)
+                .Where(e => e.Contains(SourceIdAlias))
+                .ToLookup(
+                    e => (Guid)e.GetAttributeValue<AliasedValue>(SourceIdAlias).Value,
+                    e => new KnowledgeUsage
+                    {
+                        Name = e.GetAttributeValue<string>("name"),
+                        AgentName = e.GetAttributeValue<EntityReference>("parentbotid")?.Name,
+                        Description = e.GetAttributeValue<string>("description")
+                    });
+        }
+
         private IEnumerable<Entity> RetrieveActive(string tableName, params string[] columns)
+        {
+            return QueryPager.RetrieveAll(service, CreateActiveQuery(tableName, columns));
+        }
+
+        private static QueryExpression CreateActiveQuery(string tableName, params string[] columns)
         {
             var query = new QueryExpression(tableName) { ColumnSet = new ColumnSet(columns) };
             query.Criteria.AddCondition("statecode", ConditionOperator.Equal, ActiveState);
-            return QueryPager.RetrieveAll(service, query);
+            return query;
         }
 
         private static string FormatSearchType(int? value)

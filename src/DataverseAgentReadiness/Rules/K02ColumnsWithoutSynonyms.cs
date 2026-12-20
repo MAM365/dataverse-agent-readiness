@@ -5,7 +5,7 @@ namespace DataverseAgentReadiness.Rules
 {
     /// <summary>
     /// K02: in-scope columns of a knowledge table have no synonyms. For information: the new agents experience has no synonyms, and
-    /// nothing in Dataverse tells which experience a source comes from
+    /// Microsoft documents no field that tells which experience a source comes from
     /// (https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/knowledge-add-dataverse-tables#known-limitations).
     /// </summary>
     public sealed class K02ColumnsWithoutSynonyms : IKnowledgeTableRule

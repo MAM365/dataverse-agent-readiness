@@ -59,8 +59,12 @@ namespace DataverseAgentReadiness.Collectors
             var sources = Try(result, "Knowledge sources", () => knowledge.GetSources());
             if (sources == null) return null;
 
-            var info = new KnowledgeInfo { Sources = sources };
-            if (sources.Count == 0) return info;
+            var info = new KnowledgeInfo
+            {
+                Sources = sources.Where(s => s.Usages.Count > 0).ToList(),
+                IgnoredSources = sources.Where(s => s.Usages.Count == 0).ToList()
+            };
+            if (info.Sources.Count == 0) return info;
 
             info.SynonymColumns = Try(result, "Synonyms", () => knowledge.GetSynonymColumns());
             info.GlossaryTermCounts = Try(result, "Glossary terms", () => knowledge.GetGlossaryTermCounts());

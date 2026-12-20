@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DataverseAgentReadiness.Collectors;
 using DataverseAgentReadiness.Model;
+using DataverseAgentReadiness.Tests.Fixtures;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace DataverseAgentReadiness.Tests.Collectors
@@ -53,12 +54,14 @@ namespace DataverseAgentReadiness.Tests.Collectors
         private sealed class FakeKnowledge : IKnowledgeCollector
         {
             public bool HasSource { get; set; }
+            public bool HasUnusedSource { get; set; }
             public string Failing { get; set; }
 
             public IList<KnowledgeSource> GetSources()
             {
                 if (Failing == "sources") throw new InvalidOperationException("No such table");
-                return HasSource ? new[] { new KnowledgeSource { Name = "Contracts" } } : new KnowledgeSource[0];
+                if (HasUnusedSource) return new[] { new KnowledgeSource { Name = "msft_system" } };
+                return HasSource ? new[] { SampleKnowledge.Source("Contracts", null, "mam_servicecontract") } : new KnowledgeSource[0];
             }
 
             public IDictionary<Guid, ISet<string>> GetSynonymColumns()
@@ -170,6 +173,16 @@ namespace DataverseAgentReadiness.Tests.Collectors
             var result = CollectKnowledge(new FakeKnowledge());
 
             Assert.AreEqual(0, result.Knowledge.Sources.Count);
+            Assert.AreEqual(0, result.Issues.Count);
+        }
+
+        [TestMethod]
+        public void Collect_SourceWithoutAgent_IsIgnored()
+        {
+            var result = CollectKnowledge(new FakeKnowledge { HasUnusedSource = true });
+
+            Assert.AreEqual(0, result.Knowledge.Sources.Count);
+            Assert.AreEqual("msft_system", result.Knowledge.IgnoredSources.Single().Name);
             Assert.AreEqual(0, result.Issues.Count);
         }
 

@@ -40,7 +40,7 @@ namespace DataverseAgentReadiness.Collectors
     /// <summary>Reads the Dataverse knowledge sources of the agents.</summary>
     public interface IKnowledgeCollector
     {
-        /// <summary>Returns the active knowledge sources with their tables.</summary>
+        /// <summary>Returns the active knowledge sources with their tables and the agents that use them.</summary>
         IList<KnowledgeSource> GetSources();
 
         /// <summary>Returns the columns with synonyms, by <see cref="KnowledgeTable.Id"/>.</summary>

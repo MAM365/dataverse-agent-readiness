@@ -114,9 +114,26 @@ namespace DataverseAgentReadiness.Tests.Scoring
 
             StringAssert.Contains(text, "Agent knowledge sources: 1");
             StringAssert.Contains(text, "  Projects (Dataverse search): mam_prj1");
-            StringAssert.Contains(text, "    Description: (empty)");
+            StringAssert.Contains(text, "    Description in agent Helper: (empty)");
             StringAssert.Contains(text, "    Glossary terms: 0");
             StringAssert.Contains(text, "    Columns with synonyms: mam_prj1.mam_iban");
+        }
+
+        [TestMethod]
+        public void IgnoredSources_AreListedButChangeNothing()
+        {
+            var ignored = SampleKnowledge.Source("msft_system", null, "mam_prj1", "account");
+            ignored.Usages.Clear();
+            var scan = Scan(new KnowledgeInfo { IgnoredSources = { ignored } });
+
+            Assert.IsFalse(scan.Findings.Any(f => f.RuleId.StartsWith("K")));
+            Assert.IsTrue(scan.Findings.Where(f => f.RuleId == "C01").All(f => f.Severity == Severity.Medium));
+            Assert.AreEqual(18, Table(scan, "mam_prj1").Score.Value);
+            Assert.IsTrue(ResultRows.GetTables(scan).All(r => r.Knowledge == "No"));
+            var text = ScanSummaryFormatter.Format(scan);
+            StringAssert.Contains(text, "Agent knowledge sources: 0");
+            StringAssert.Contains(text, "Ignored sources (not linked to an agent): 1");
+            StringAssert.Contains(text, "  msft_system: mam_prj1, account");
         }
 
         private static TableInfo Table(ScanResult scan, string name) => scan.Tables.Single(t => t.LogicalName == name);

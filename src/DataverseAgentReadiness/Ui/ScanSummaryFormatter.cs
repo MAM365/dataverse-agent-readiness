@@ -58,10 +58,17 @@ namespace DataverseAgentReadiness.Ui
                 var termCount = 0;
                 knowledge.GlossaryTermCounts?.TryGetValue(source.Id, out termCount);
                 text.AppendLine("  " + source.Name + " (" + source.SearchType + "): " + string.Join(", ", source.Tables.Select(t => t.TableLogicalName)));
-                text.AppendLine("    Description: " + (string.IsNullOrWhiteSpace(source.Description) ? "(empty)" : source.Description));
+                foreach (var usage in source.Usages)
+                    text.AppendLine("    Description in agent " + usage.AgentName + ": " + (string.IsNullOrWhiteSpace(usage.Description) ? "(empty)" : usage.Description));
                 text.AppendLine("    Glossary terms: " + (knowledge.GlossaryTermCounts == null ? "not evaluated" : termCount.ToString(CultureInfo.InvariantCulture)));
                 text.AppendLine("    Columns with synonyms: " + (knowledge.SynonymColumns == null ? "not evaluated" : FormatSynonyms(source, knowledge)));
             }
+
+            if (knowledge.IgnoredSources.Count == 0) return;
+
+            text.AppendLine("Ignored sources (not linked to an agent): " + knowledge.IgnoredSources.Count.ToString(CultureInfo.InvariantCulture));
+            foreach (var source in knowledge.IgnoredSources.OrderBy(s => s.Name))
+                text.AppendLine("  " + source.Name + ": " + string.Join(", ", source.Tables.Select(t => t.TableLogicalName)));
         }
 
         private static string FormatSynonyms(KnowledgeSource source, KnowledgeInfo knowledge)

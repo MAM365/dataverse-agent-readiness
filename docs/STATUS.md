@@ -33,14 +33,14 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 ## Done in M4
 - `DataverseKnowledgeCollector` reads the active knowledge sources, their tables, synonyms and glossary terms, once per scan.
 - K01 also reports the default description that Copilot Studio fills in, seen on the test environment.
+- Fixed after the first live test: the description is read from the knowledge component of the agent (`botcomponent.description`), and sources that no agent uses are ignored and listed in the Details tab.
 - K01 and K03 are reported once per source and shown under each of its tables; K02 once per table. C01 is High on knowledge tables.
-- Decision by the owner: K02 and K03 are Info and never change the score. The new agents experience has no synonyms or glossary, and Dataverse does not tell which experience a source comes from. The knowledge sub-score depends on K01 only.
-- Release build: 0 warnings. Tests: 274 passed.
+- Decision by the owner: K02 and K03 are Info and never change the score. The new agents experience has no synonyms or glossary, and Microsoft documents no field that tells which experience a source comes from. The knowledge sub-score depends on K01 only.
+- Release build: 0 warnings. Tests: 278 passed.
 
 ## Left in M4
 1. Check in XrmToolBox with one classic-experience agent that uses `mam_servicecontract` as knowledge (one column with a synonym, no glossary term), then add the new numbers below.
-2. Check whether the environment contains sources that nobody created in Copilot Studio: `dvtablesearch` also has Microsoft 365 and app fields. The Details tab lists every source.
-3. Push once the owner confirms, then check GitHub Actions.
+2. Push once the owner confirms, then check GitHub Actions.
 
 ## Reference numbers
 Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings and no knowledge source. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
@@ -55,6 +55,7 @@ Checked in XrmToolBox on the test environment on 2026-12-20, with the default se
 - M5: include the sensitive column counter in the HTML, CSV and JSON exports.
 - M5: save and edit `RuleSettings` with `SettingsManager`. Until then, every rule setting, including the always-include list, can only be changed in code.
 - M6: verify the retrieve-then-update pattern for descriptions.
+- Later: `bot.template` seems to tell the experience (`default-...` seen on a classic agent, `cliagent-...` for new ones according to a blog post). The values are not documented; check them before using them for K02 and K03.
 - M7: rewrite the `.nuspec` description, which announces features that do not exist yet (fixes), to match what is released.
 - M7: use full URLs in the README for `docs/rules.md` and `LICENSE`; relative links may not work on the NuGet page.
 - M7: the README and the Help button point to the GitHub README. Point them to the documentation article on mustaphaamrani.com (spec 5.8) once it is published.
