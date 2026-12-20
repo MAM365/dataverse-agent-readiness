@@ -14,6 +14,12 @@ namespace DataverseAgentReadiness.Rules
         /// <summary>Knowledge source descriptions shorter than this are reported by K01.</summary>
         public int MinimumKnowledgeDescriptionLength { get; set; } = 50;
 
+        /// <summary>Beginnings of the descriptions that Copilot Studio generates for Dataverse knowledge sources (K01).</summary>
+        public IList<string> GeneratedKnowledgeDescriptions { get; set; } = new List<string>
+        {
+            "This knowledge source answers questions found in the following Dataverse items:"
+        };
+
         /// <summary>Also applies the column rules C01 to C05 to system and Microsoft columns.</summary>
         public bool IncludeSystemColumns { get; set; }
 

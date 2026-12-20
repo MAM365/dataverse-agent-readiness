@@ -32,9 +32,10 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 
 ## Done in M4
 - `DataverseKnowledgeCollector` reads the active knowledge sources, their tables, synonyms and glossary terms, once per scan.
+- K01 also reports the default description that Copilot Studio fills in, seen on the test environment.
 - K01 and K03 are reported once per source and shown under each of its tables; K02 once per table. C01 is High on knowledge tables.
 - Decision by the owner: K02 and K03 are Info and never change the score. The new agents experience has no synonyms or glossary, and Dataverse does not tell which experience a source comes from. The knowledge sub-score depends on K01 only.
-- Release build: 0 warnings. Tests: 269 passed.
+- Release build: 0 warnings. Tests: 274 passed.
 
 ## Left in M4
 1. Check in XrmToolBox with one classic-experience agent that uses `mam_servicecontract` as knowledge (one column with a synonym, no glossary term), then add the new numbers below.
