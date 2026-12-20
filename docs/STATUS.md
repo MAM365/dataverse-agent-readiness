@@ -1,13 +1,13 @@
 # Project status
 
-Last update: 2026-12-19. Read this first when starting a new session, then [SPEC.md](SPEC.md) (source of truth) and [rules.md](rules.md).
+Last update: 2026-12-20. Read this first when starting a new session, then [SPEC.md](SPEC.md) (source of truth) and [rules.md](rules.md).
 
 ## Milestones
 | Milestone | Status |
 |---|---|
 | M0 Solution skeleton | Done, pushed |
 | M1 Model and collectors | Done, pushed |
-| M2 Rule engine, T01-T09 and C01-C06 | Coded and committed locally. Not pushed: waiting for the final check in XrmToolBox |
+| M2 Rule engine, T01-T09 and C01-C06 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M3 Scoring and UI grids | Not started |
 | M4 Knowledge collector, K01-K03 | Not started |
 | M5 Exports and settings | Not started |
@@ -22,11 +22,13 @@ Last update: 2026-12-19. Read this first when starting a new session, then [SPEC
 - Origin, findings per rule and findings per table shown in the text summary.
 - Release build: 0 warnings. Tests: 198 passed.
 
-## Left in M2
-1. Check the last changes in XrmToolBox. On the test environment's Default Solution (740 tables), expect Customer 2, Managed 0, Microsoft 738, and 40 findings: C01 5, C02 1, C03 4, C04 2, C05 2, C06 11, T01 1, T03 1, T05 2, T07 11.
-2. Push to `origin/main` once the owner confirms, then check GitHub Actions.
+## Reference numbers
+Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings. Use them to detect regressions.
 
-Those numbers come from replaying an exported scan through the compiled rules, except C05: choice options are not in the export, so its 2 findings are carried over from the live scan.
+| Scope | Expected result |
+|---|---|
+| Default Solution (740 tables) | Customer 2, Managed 0, Microsoft 738. 40 findings: C01 5, C02 1, C03 4, C04 2, C05 2, C06 11, T01 1, T03 1, T05 2, T07 11. `account` has 3 C06 findings; `aaduser`, `workqueue` and `workflowmetadata` have none |
+| Agent Readiness Samples | 21 findings: 16 on `mam_prj1` (including C06 on `mam_iban`) and 5 on `mam_servicecontract` |
 
 ## Open points
 **M3**
