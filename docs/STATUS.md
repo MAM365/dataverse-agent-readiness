@@ -9,7 +9,7 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M1 Model and collectors | Done, pushed |
 | M2 Rule engine, T01-T09 and C01-C06 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M3 Scoring and UI grids | Done, pushed, checked in XrmToolBox, GitHub Actions green |
-| M4 Knowledge collector, K01-K03 | Coded and committed locally. Not pushed: waiting for the check in XrmToolBox |
+| M4 Knowledge collector, K01-K03 | Done, checked in XrmToolBox. Committed locally, not pushed yet |
 | M5 Exports and settings | Not started |
 | M6 AI descriptions, review and apply | Not started |
 | M7 Packaging, README, docs | Not started |
@@ -39,8 +39,7 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 - Release build: 0 warnings. Tests: 278 passed.
 
 ## Left in M4
-1. Check in XrmToolBox with one classic-experience agent that uses `mam_servicecontract` as knowledge (one column with a synonym, no glossary term), then add the new numbers below.
-2. Push once the owner confirms, then check GitHub Actions.
+- Push once the owner confirms, then check GitHub Actions.
 
 ## Reference numbers
 Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings and no knowledge source. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
@@ -49,6 +48,15 @@ Checked in XrmToolBox on the test environment on 2026-12-20, with the default se
 |---|---|
 | Default Solution (740 tables) | Customer 2, Managed 0, Microsoft 738. 40 findings: C01 5, C02 1, C03 4, C04 2, C05 2, C06 11, T01 1, T03 1, T05 2, T07 11. `account` has 3 C06 findings; `aaduser`, `workqueue` and `workflowmetadata` have none. Environment score 43, Not ready. Sensitive columns 11. `agentfeeditem` is not scored |
 | Agent Readiness Samples | 21 findings: 16 on `mam_prj1` (including C06 on `mam_iban`) and 5 on `mam_servicecontract`. `mam_prj1` 18, `mam_servicecontract` 74 (capped: not indexed), environment 43, Not ready. Sensitive columns 1 |
+
+With one classic-experience agent that uses `mam_servicecontract` as knowledge (synonyms on one column, no glossary term), checked on 2026-12-20:
+
+| Scope | Source description of 17 characters | Source description of 50 characters or more |
+|---|---|---|
+| Default Solution | 43 findings: the 40 above, K01, K02, K03. `account` and `contact` are not used as knowledge | 42 findings: no K01 |
+| Agent Readiness Samples | 24 findings. `mam_servicecontract` 64, environment 38. K01 names the agent | 23 findings: no K01. `mam_servicecontract` 74 (capped: not indexed), environment 43 |
+
+The Details tab shows 1 agent source, with its description and synonyms, and 3 ignored `msft_` sources.
 
 ## Open points
 **Later**
