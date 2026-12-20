@@ -83,7 +83,7 @@ namespace DataverseAgentReadiness.Export
                 ["severity"] = row.Finding.Severity.ToString(),
                 ["table"] = row.Finding.TableLogicalName,
                 ["column"] = row.Finding.ColumnLogicalName,
-                ["knowledgeSourceId"] = row.Finding.KnowledgeSourceId,
+                ["knowledgeSourceId"] = row.KnowledgeSourceId,
                 ["object"] = row.Object,
                 ["message"] = row.Finding.Message,
                 ["remediation"] = row.Finding.Remediation,

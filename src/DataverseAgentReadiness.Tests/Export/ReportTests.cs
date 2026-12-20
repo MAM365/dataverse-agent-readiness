@@ -17,7 +17,7 @@ namespace DataverseAgentReadiness.Tests.Export
     public class ReportTests
     {
         private const string Headers =
-            "Environment,Table,Object,RuleId,Severity,Message,Remediation,SensitiveColumnsExposedToSearch,SensitiveColumnsOnNonIndexedTables";
+            "Environment,Table,Object,Column,RuleId,Severity,Message,Remediation,Fixability,SensitiveColumnsExposedToSearch,SensitiveColumnsOnNonIndexedTables";
 
         [TestMethod]
         public void Csv_HasOneRowPerFindingWithTheCountersOnEachRow()
@@ -28,6 +28,37 @@ namespace DataverseAgentReadiness.Tests.Export
             Assert.AreEqual(Headers, lines[0]);
             Assert.AreEqual(scan.Findings.Count, lines.Length - 1);
             Assert.IsTrue(lines.Skip(1).All(l => l.StartsWith("Contoso,") && l.EndsWith(",3,0")));
+        }
+
+        [TestMethod]
+        public void Csv_HasTheColumnNameOnlyForColumnFindings()
+        {
+            var text = CsvExporter.Export(CreateScan(SampleKnowledge.Info(SampleKnowledge.Source("All", "Short", "mam_prj1"))));
+
+            StringAssert.Contains(text, "Contoso,mam_prj1,Column mam_iban,mam_iban,C01,High,");
+            StringAssert.Contains(text, "Contoso,mam_prj1,Table,,T01,High,");
+            StringAssert.Contains(text, "Contoso,mam_prj1,Knowledge source All (Dataverse search),,K01,Medium,");
+            StringAssert.Contains(text, ",Ai,3,0\r\n");
+            StringAssert.Contains(text, ",Manual,3,0\r\n");
+        }
+
+        [TestMethod]
+        public void Json_KnowledgeFindings_HaveTheIdOfTheirSource()
+        {
+            var source = SampleKnowledge.Source("All", "Short", "mam_prj1");
+            var findings = JObject.Parse(JsonExporter.Export(CreateScan(SampleKnowledge.Info(source)), "1.0"))["findings"];
+
+            foreach (var ruleId in new[] { "K01", "K02", "K03" })
+                Assert.AreEqual(source.Id.ToString(), (string)findings.Single(f => (string)f["ruleId"] == ruleId)["knowledgeSourceId"], ruleId);
+            Assert.IsTrue(findings.Where(f => !((string)f["ruleId"]).StartsWith("K")).All(f => f["knowledgeSourceId"].Type == JTokenType.Null));
+        }
+
+        [TestMethod]
+        public void SynonymFinding_OfATableInSeveralSources_HasNoSourceId()
+        {
+            var scan = CreateScan(SampleKnowledge.Info(SampleKnowledge.Source("A", "Short", "mam_prj1"), SampleKnowledge.Source("B", "Short", "mam_prj1")));
+
+            Assert.IsNull(ReportFindings.Get(scan).Single(f => f.Finding.RuleId == "K02").KnowledgeSourceId);
         }
 
         [TestMethod]
@@ -49,8 +80,8 @@ namespace DataverseAgentReadiness.Tests.Export
             };
             var text = CsvExporter.Export(scan);
 
-            StringAssert.Contains(text, "\"Say \"\"hi\"\", then\nstop\",\"'=HYPERLINK(\"\"x\"\")\",,");
-            StringAssert.Contains(text, "T02,Info,'@cmd,fine,,");
+            StringAssert.Contains(text, "\"Say \"\"hi\"\", then\nstop\",\"'=HYPERLINK(\"\"x\"\")\",None,,");
+            StringAssert.Contains(text, "T02,Info,'@cmd,fine,None,,");
         }
 
         [TestMethod]

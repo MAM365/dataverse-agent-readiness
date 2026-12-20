@@ -8,3 +8,8 @@ TestResults/
 
 # Real environment exports
 /samples/
+
+# Reports exported by the tool: they contain the environment address and agent names
+AgentReadiness_*.csv
+AgentReadiness_*.html
+AgentReadiness_*.json

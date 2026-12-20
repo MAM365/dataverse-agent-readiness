@@ -10,7 +10,7 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M2 Rule engine, T01-T09 and C01-C06 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M3 Scoring and UI grids | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M4 Knowledge collector, K01-K03 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
-| M5 Exports and settings | Coded and committed locally. Not pushed: waiting for the check in XrmToolBox |
+| M5 Exports and settings | Done, checked in XrmToolBox. Committed locally, not pushed yet |
 | M6 AI descriptions, review and apply | Not started |
 | M7 Packaging, README, docs | Not started |
 
@@ -42,12 +42,12 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 - Settings window. `SettingsManager` writes XML (the spec said JSON, corrected): `DataverseAgentReadiness.xml`, and one file per connection for the ticked solutions. Only values that differ from the defaults are stored. `TryLoad` returns false for a damaged file, so `SettingsStore` checks whether the file exists.
 - HTML, CSV and JSON reports (`Export` folder), from the scan shown on screen.
 - Decisions by the owner: the sensitive column counter is split between indexed and non-indexed tables; the CSV repeats both counters on every row. C06 findings are unchanged.
+- Added after the live check: `Column` and `Fixability` in the CSV, and the knowledge source id of K02 in the JSON (null when the table is in several sources). Covered by unit tests.
 - The cap reason of C06 now reads "potentially sensitive columns (C06)", because the table may not be indexed.
-- Release build: 0 warnings. Tests: 304 passed.
+- Release build: 0 warnings. Tests: 307 passed.
 
 ## Left in M5
-1. Check in XrmToolBox.
-2. Push once the owner confirms, then check GitHub Actions.
+- Push once the owner confirms, then check GitHub Actions.
 
 ## Reference numbers
 Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings and no knowledge source. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
@@ -65,6 +65,15 @@ With one classic-experience agent that uses `mam_servicecontract` as knowledge (
 | Agent Readiness Samples | 24 findings. `mam_servicecontract` 64, environment 38. K01 names the agent | 23 findings: no K01. `mam_servicecontract` 74 (capped: not indexed), environment 43 |
 
 The Details tab shows 1 agent source, with its description and synonyms, and 3 ignored `msft_` sources.
+
+M5, checked on 2026-12-20 with the same agent and a source description of 50 characters or more:
+
+| Scope | Environment score | Exposed to search | In Quick Find on non-indexed tables |
+|---|---|---|---|
+| Default Solution | 43 | 7 | 4 |
+| Agent Readiness Samples | 43 | 0 | 1 |
+
+Also checked: the HTML, CSV and JSON exports, the validation and **Restore defaults** of the Settings window, and the solutions remembered after a restart.
 
 ## Open points
 **Later**

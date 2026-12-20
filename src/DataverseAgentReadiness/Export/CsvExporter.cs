@@ -13,7 +13,8 @@ namespace DataverseAgentReadiness.Export
 
         private static readonly string[] Headers =
         {
-            "Environment", "Table", "Object", "RuleId", "Severity", "Message", "Remediation", "SensitiveColumnsExposedToSearch", "SensitiveColumnsOnNonIndexedTables"
+            "Environment", "Table", "Object", "Column", "RuleId", "Severity", "Message", "Remediation", "Fixability",
+            "SensitiveColumnsExposedToSearch", "SensitiveColumnsOnNonIndexedTables"
         };
 
         /// <summary>Returns the CSV text, with commas as separators. A counter that could not be evaluated is left empty.</summary>
@@ -28,8 +29,8 @@ namespace DataverseAgentReadiness.Export
             {
                 AppendRow(text, new[]
                 {
-                    scan.Environment?.OrganizationName, row.Table, row.Object, row.Finding.RuleId, row.Finding.Severity.ToString(),
-                    row.Finding.Message, row.Finding.Remediation, exposed, notIndexed
+                    scan.Environment?.OrganizationName, row.Table, row.Object, row.Finding.ColumnLogicalName, row.Finding.RuleId, row.Finding.Severity.ToString(),
+                    row.Finding.Message, row.Finding.Remediation, row.Finding.Fixability.ToString(), exposed, notIndexed
                 });
             }
 
