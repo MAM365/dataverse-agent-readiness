@@ -24,11 +24,11 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 
 ## Done in M3
 - `ScoreCalculator`: table and environment scores, cap, bands. Pure, like the rules.
-- Decisions by the owner: search readiness is 0 when T09 fails; a Microsoft table is scored only when it has in-scope columns; the counter of sensitive columns covers all tables and does not change the score; a table not indexed by Dataverse search scores 74 at most; every table of the ticked solutions is ticked by default.
+- Decisions by the owner: search readiness is 0 when T09 fails; a Microsoft table is scored only when it has in-scope columns; the counter of sensitive columns covers all tables and does not change the score; a table scores 74 at most when Dataverse search does not index it or is not provisioned; every table of the ticked solutions is ticked by default.
 - Scope panel (solutions, table tree with search, two options), Tables and Findings grids, Environment and Details tabs, status bar.
 - **Load solutions** now reads the tables of every solution at once, so ticking a solution needs no server call.
 - "Include managed tables" covers tables of origin Managed only. Microsoft tables stay, although Dataverse reports many of them as managed.
-- Release build: 0 warnings. Tests: 241 passed.
+- Release build: 0 warnings. Tests: 242 passed.
 
 ## Left in M3
 1. Check in XrmToolBox: reference numbers below, plus the expected scores: `mam_prj1` 18, `mam_servicecontract` 74 (capped), environment 43. Sensitive columns: 11 on the Default Solution, 1 on Agent Readiness Samples.
@@ -45,7 +45,6 @@ Checked in XrmToolBox on the test environment on 2026-12-20, with the default se
 
 ## Open points
 **M3**
-- Ask the owner: when search is not provisioned (T09), the 74 cap does not apply, so a perfect table scores 76, "Agent ready".
 - When the repository becomes public, the icon URL in the `.nuspec` starts to resolve. Remind the owner.
 
 **Later**

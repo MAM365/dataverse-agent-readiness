@@ -63,6 +63,7 @@ namespace DataverseAgentReadiness.Ui
             switch (cap)
             {
                 case ScoreCap.NotIndexed: return ". Capped: table not indexed by Dataverse search";
+                case ScoreCap.SearchNotProvisioned: return ". Capped: Dataverse search not provisioned";
                 case ScoreCap.SensitiveColumns: return ". Capped: sensitive columns exposed to search";
                 default: return string.Empty;
             }

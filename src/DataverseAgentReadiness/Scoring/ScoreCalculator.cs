@@ -22,10 +22,10 @@ namespace DataverseAgentReadiness.Scoring
         public const int SensitiveCap = 60;
 
         /// <summary>
-        /// Highest score of a table that Dataverse search does not index: just below "Agent ready", because Copilot Studio needs Dataverse search
+        /// Highest score of a table that Dataverse search does not index, or when search is not provisioned: just below "Agent ready", because Copilot Studio needs Dataverse search
         /// to use a table as knowledge (https://learn.microsoft.com/microsoft-copilot-studio/knowledge-add-dataverse).
         /// </summary>
-        public const int NotIndexedCap = AgentReadyFrom - 1;
+        public const int NotSearchableCap = AgentReadyFrom - 1;
 
         private const int PartiallyReadyFrom = 50;
         private const int AgentReadyFrom = 75;
@@ -97,7 +97,8 @@ namespace DataverseAgentReadiness.Scoring
             score.Value = Combine(score);
 
             // The lowest cap comes last, so it wins when both apply.
-            if (IsMissingFromIndex(table, context, checks)) ApplyCap(score, NotIndexedCap, ScoreCap.NotIndexed);
+            if (checks.IsSearchMissing) ApplyCap(score, NotSearchableCap, ScoreCap.SearchNotProvisioned);
+            if (IsMissingFromIndex(table, context, checks)) ApplyCap(score, NotSearchableCap, ScoreCap.NotIndexed);
             if (score.SensitiveColumnCount > 0) ApplyCap(score, SensitiveCap, ScoreCap.SensitiveColumns);
 
             score.Band = GetBand(score.Value);

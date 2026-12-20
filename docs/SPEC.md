@@ -153,7 +153,7 @@ Per table, each sub-score is 0-100, then weighted:
 
 Governance cap: if any C06 finding exists, the table score is capped at 60 and flagged with a shield icon, whatever the other sub-scores.
 
-Search cap: if Dataverse search is provisioned but does not index the table (T05 fails, or T06 applies), the table score is capped at 74, so the table cannot be "Agent ready": Copilot Studio Dataverse knowledge requires Dataverse search ([Learn](https://learn.microsoft.com/microsoft-copilot-studio/knowledge-add-dataverse)). If both caps apply, the lowest wins. The table detail shows the reason of the cap.
+Search cap: if Dataverse search is not provisioned (T09 fails), or is provisioned but does not index the table (T05 fails, or T06 applies), the table score is capped at 74, so the table cannot be "Agent ready": Copilot Studio Dataverse knowledge requires Dataverse search ([Learn](https://learn.microsoft.com/microsoft-copilot-studio/knowledge-add-dataverse)). If both caps apply, the lowest wins. The table detail shows the reason of the cap.
 
 **Sensitive column counter.** "Potentially sensitive columns exposed to search: N" counts the C06 findings on all tables, scored or not. It does not change the score. It is shown above the grids and in the status bar, and included in every export.
 

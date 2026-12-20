@@ -37,12 +37,27 @@ namespace DataverseAgentReadiness.Tests.Scoring
         }
 
         [TestMethod]
-        public void SearchNotProvisioned_CountsSearchReadinessAsZero()
+        public void SearchNotProvisioned_CountsSearchReadinessAsZeroAndCapsAt74()
         {
             var score = Score(GoodTable(), new SearchStatusInfo { Status = SearchProvisioningStatus.NotProvisioned });
 
             Assert.AreEqual(0, score.SearchReadiness);
-            Assert.AreEqual(76, score.Value); // 65 / 85
+            Assert.AreEqual(74, score.Value); // 76 (65 / 85) before the cap.
+            Assert.AreEqual(ScoreCap.SearchNotProvisioned, score.Cap);
+            Assert.AreEqual(ScoreBand.PartiallyReady, score.Band);
+        }
+
+        [TestMethod]
+        public void SearchNotProvisioned_WithASensitiveColumn_TheLowestCapWins()
+        {
+            var table = GoodTable();
+            table.QuickFind.FindColumns.Add("mam_iban");
+            table.Columns.Add(Described("mam_iban", "Bank Account", ColumnKind.Text));
+
+            var score = Score(table, new SearchStatusInfo { Status = SearchProvisioningStatus.NotProvisioned });
+
+            Assert.AreEqual(60, score.Value);
+            Assert.AreEqual(ScoreCap.SensitiveColumns, score.Cap);
         }
 
         [TestMethod]

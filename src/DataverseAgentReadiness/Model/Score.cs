@@ -20,6 +20,8 @@ namespace DataverseAgentReadiness.Model
         None = 0,
         /// <summary>Dataverse search is provisioned but does not index the table.</summary>
         NotIndexed,
+        /// <summary>Dataverse search is not provisioned in the environment (T09).</summary>
+        SearchNotProvisioned,
         /// <summary>Potentially sensitive columns are exposed to search (C06).</summary>
         SensitiveColumns
     }

@@ -74,6 +74,9 @@ namespace DataverseAgentReadiness.Tests.Ui
             var table = new TableInfo { LogicalName = "mam_contract", Score = new TableScore { Value = 74, Band = ScoreBand.PartiallyReady, Cap = ScoreCap.NotIndexed } };
             StringAssert.EndsWith(ScoreFormatter.FormatTable(table), ". Capped: table not indexed by Dataverse search");
 
+            table.Score.Cap = ScoreCap.SearchNotProvisioned;
+            StringAssert.EndsWith(ScoreFormatter.FormatTable(table), ". Capped: Dataverse search not provisioned");
+
             table.Score.Cap = ScoreCap.SensitiveColumns;
             StringAssert.EndsWith(ScoreFormatter.FormatTable(table), ". Capped: sensitive columns exposed to search");
         }
