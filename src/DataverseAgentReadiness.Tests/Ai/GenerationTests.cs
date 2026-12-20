@@ -22,6 +22,7 @@ namespace DataverseAgentReadiness.Tests.Ai
 
         private static readonly AiSettings Azure = new AiSettings { Endpoint = "https://contoso.openai.azure.com/", Model = "m" };
         private static readonly AiSettings OpenAi = new AiSettings { Provider = AiProvider.OpenAi, Model = "m" };
+        private static readonly AiSettings Gemini = new AiSettings { Provider = AiProvider.Custom, Endpoint = AiSettings.GeminiEndpoint, Model = "m" };
 
         [TestMethod]
         public void Suggestions_AreMatchedToTheirItems()
@@ -51,6 +52,13 @@ namespace DataverseAgentReadiness.Tests.Ai
             Generate(OpenAi, openAi);
             Assert.AreEqual("https://api.openai.com/v1/chat/completions", openAi.Requests.Single().RequestUri.ToString());
             Assert.AreEqual("Bearer " + Key, openAi.Requests.Single().Headers.Authorization.ToString());
+
+            var gemini = new FakeNetwork(body => Ok(Answer(body)));
+            Assert.AreEqual(6, Generate(Gemini, gemini).Suggestions.Count);
+            Assert.AreEqual("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", gemini.Requests.Single().RequestUri.ToString());
+            Assert.AreEqual("Bearer " + Key, gemini.Requests.Single().Headers.Authorization.ToString());
+            Assert.IsFalse(gemini.Requests.Single().Headers.Contains("api-key"));
+            Assert.IsFalse(gemini.Bodies.Single().Contains(Key));
         }
 
         [TestMethod]
@@ -74,6 +82,19 @@ namespace DataverseAgentReadiness.Tests.Ai
 
             Assert.AreEqual(2, network.Requests.Count);
             Assert.AreEqual("mam_prj1: The provider returned an error (HTTP 400): Bad value (hidden) and (hidden) see docs", result.Errors[0]);
+        }
+
+        [TestMethod]
+        public void GeminiErrors_AreReadFromTheirList()
+        {
+            // Real answers of the Gemini API on 2026-12-20, the first one to a fake key.
+            var network = new FakeNetwork(body => GeminiError("Please pass a valid API key"));
+            var result = Generate(Gemini, network, 2);
+            Assert.AreEqual(1, network.Requests.Count);
+            StringAssert.Contains(result.Errors[0], "refused the API key");
+
+            result = Generate(Gemini, new FakeNetwork(body => GeminiError("Invalid JSON payload received. AIzaABC-123 AQ.Abc_9")));
+            Assert.AreEqual("mam_prj1: The provider returned an error (HTTP 400): Invalid JSON payload received. (hidden) (hidden)", result.Errors.Single());
         }
 
         [TestMethod]
@@ -190,6 +211,12 @@ namespace DataverseAgentReadiness.Tests.Ai
         private static HttpResponseMessage Error(HttpStatusCode status, string message)
         {
             return new HttpResponseMessage(status) { Content = new StringContent(new JObject { ["error"] = new JObject { ["message"] = message } }.ToString()) };
+        }
+
+        private static HttpResponseMessage GeminiError(string message)
+        {
+            var error = new JArray(new JObject { ["error"] = new JObject { ["code"] = 400, ["message"] = message, ["status"] = "INVALID_ARGUMENT" } });
+            return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent(error.ToString()) };
         }
 
         private static HttpResponseMessage TooMany()

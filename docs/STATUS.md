@@ -11,7 +11,7 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M3 Scoring and UI grids | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M4 Knowledge collector, K01-K03 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M5 Exports and settings | Done, pushed, checked in XrmToolBox, GitHub Actions green |
-| M6 AI descriptions, review and apply | Step 1 (generate and review) coded and committed locally. Not pushed: waiting for the check in XrmToolBox. Step 2 (apply and publish) not started |
+| M6 AI descriptions, review and apply | Step 1 (generate and review) done, checked in XrmToolBox with Gemini. Committed locally, not pushed yet. Step 2 (apply and publish) not started |
 | M7 Packaging, README, docs | Not started |
 
 ## Done in M2
@@ -48,15 +48,17 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 
 ## Done in M6, step 1
 - **Fix** tab, AI settings, request preview, generation (`Fix` and `Ai` folders). Nothing is written to Dataverse: there is no update code yet.
-- Decisions by the owner: record data is never sent, with no option; managed components are excluded even when customizable; only Azure OpenAI and OpenAI in v1.0.
+- Decisions by the owner: record data is never sent, with no option; managed components are excluded even when customizable; Azure OpenAI, OpenAI and OpenAI-compatible providers (custom base URL, with a button for Google Gemini) in v1.0. The last one was added on 2026-12-20, because the owner only has a Gemini API key.
+- Gemini, from its documentation on 2026-12-20: Chat Completions (in beta), structured outputs and `Authorization: Bearer` are supported. With a fake key, the API rejected an unknown parameter but not the parameters that the tool sends. It answers HTTP 400, not 401, to a wrong key, and puts errors in a list; `ChatClient` handles both.
 - `Fixability` is now `None` for managed components in the grids and exports. Findings and scores are unchanged.
 - The scan also reads the languages of the environment and the descriptions in every language. The Fix tab compares with the language being written, not with the language of the user.
-- Errors of the provider are cleaned, and the text of a refused key (HTTP 401 and 403) is never shown, because providers repeat a part of the key in it.
-- Release build: 0 warnings. Tests: 342 passed. Both provider addresses were called with a fake key only; a real generation is not tested yet.
+- Errors of the provider are cleaned, and the text of a refused key (HTTP 401 and 403, and 400 from Gemini) is never shown, because providers repeat a part of the key in it.
+- Release build: 0 warnings. Tests: 347 passed. Azure OpenAI and OpenAI were called with a fake key only.
+- Live test passed on 2026-12-20 with Gemini (`gemini-helium`) on Agent Readiness Samples: the preview showed metadata only, 6 of 6 suggestions on `mam_prj1`, none accepted, nothing written to Dataverse.
 
 ## Left in M6
-1. Check step 1 in XrmToolBox with a real key.
-2. Step 2: apply and publish, after the owner agrees.
+1. Step 2: apply and publish, after the owner approves its plan.
+2. Azure OpenAI and OpenAI are not tested with a real key.
 
 ## Reference numbers
 Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings and no knowledge source. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".

@@ -8,7 +8,9 @@ namespace DataverseAgentReadiness.Settings
         /// <summary>Azure OpenAI resource of the user.</summary>
         AzureOpenAi = 0,
         /// <summary>OpenAI API.</summary>
-        OpenAi
+        OpenAi,
+        /// <summary>Any provider with an OpenAI-compatible Chat Completions API, at the address given by the user.</summary>
+        Custom
     }
 
     /// <summary>AI provider settings. The key is only held encrypted.</summary>
@@ -23,6 +25,10 @@ namespace DataverseAgentReadiness.Settings
         /// <summary>Highest accepted <see cref="MaxTokens"/>.</summary>
         public const int HighestMaxTokens = 100000;
 
+        /// <summary>Base address of the Gemini API. Source: https://ai.google.dev/gemini-api/docs/openai</summary>
+        public const string GeminiEndpoint = "https://generativelanguage.googleapis.com/v1beta/openai/";
+
+        private const string CompletionsPath = "/chat/completions";
         private const string OpenAiUrl = "https://api.openai.com/v1/chat/completions";
 
         // Hosts documented by Microsoft: https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle
@@ -31,10 +37,10 @@ namespace DataverseAgentReadiness.Settings
         /// <summary>Provider.</summary>
         public AiProvider Provider { get; set; }
 
-        /// <summary>Address of the Azure OpenAI resource; not used for OpenAI.</summary>
+        /// <summary>Address of the Azure OpenAI resource, or base address of a custom provider; not used for OpenAI.</summary>
         public string Endpoint { get; set; }
 
-        /// <summary>Deployment name (Azure OpenAI) or model name (OpenAI).</summary>
+        /// <summary>Deployment name (Azure OpenAI) or model name (other providers). Never filled in by the tool: model names change often.</summary>
         public string Model { get; set; }
 
         /// <summary>Highest number of tokens of one answer, including the reasoning of the model.</summary>
@@ -49,10 +55,20 @@ namespace DataverseAgentReadiness.Settings
             if (Provider == AiProvider.OpenAi) return new Uri(OpenAiUrl);
             if (!Uri.TryCreate(Endpoint?.Trim(), UriKind.Absolute, out var uri)) return null;
 
-            // The key and the metadata must only go to Azure, encrypted in transit.
-            var isAccepted = uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort && uri.UserInfo.Length == 0
-                && Array.Exists(AzureHostSuffixes, s => uri.Host.EndsWith(s, StringComparison.OrdinalIgnoreCase));
+            // The key and the metadata are always encrypted in transit.
+            if (uri.Scheme != Uri.UriSchemeHttps || uri.UserInfo.Length > 0) return null;
+            if (Provider == AiProvider.Custom) return GetCustomUrl(uri);
+
+            var isAccepted = uri.IsDefaultPort && Array.Exists(AzureHostSuffixes, s => uri.Host.EndsWith(s, StringComparison.OrdinalIgnoreCase));
             return isAccepted ? new Uri("https://" + uri.Host + "/openai/v1/chat/completions") : null;
+        }
+
+        private static Uri GetCustomUrl(Uri uri)
+        {
+            if (uri.Query.Length > 0 || uri.Fragment.Length > 0) return null;
+
+            var address = uri.GetLeftPart(UriPartial.Path).TrimEnd('/');
+            return new Uri(address.EndsWith(CompletionsPath, StringComparison.OrdinalIgnoreCase) ? address : address + CompletionsPath);
         }
     }
 }

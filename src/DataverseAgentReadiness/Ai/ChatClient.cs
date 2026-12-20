@@ -22,7 +22,7 @@ namespace DataverseAgentReadiness.Ai
         string Send(string body, Func<bool> isCancellationRequested);
     }
 
-    /// <summary>Calls the Chat Completions API of Azure OpenAI or OpenAI. Error messages never contain the key.</summary>
+    /// <summary>Calls the Chat Completions API of Azure OpenAI, OpenAI or a compatible provider. Error messages never contain the key.</summary>
     public sealed class ChatClient : IChatClient, IDisposable
     {
         private const int TimeoutSeconds = 180;
@@ -60,8 +60,8 @@ namespace DataverseAgentReadiness.Ai
             using (var cancellation = new CancellationTokenSource())
             using (var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = new StringContent(body, Encoding.UTF8, "application/json") })
             {
-                if (provider == AiProvider.OpenAi) request.Headers.Add("Authorization", "Bearer " + key);
-                else request.Headers.Add("api-key", key);
+                if (provider == AiProvider.AzureOpenAi) request.Headers.Add("api-key", key);
+                else request.Headers.Add("Authorization", "Bearer " + key);
 
                 try
                 {
@@ -97,15 +97,24 @@ namespace DataverseAgentReadiness.Ai
             {
                 // The answer is not shown: providers may repeat a part of the key in it.
                 case 401:
-                case 403: return new AiException("The provider refused the API key or your access" + suffix + ". Check them in Settings, tab AI.") { IsFatal = true };
+                case 403: return CreateKeyError(suffix);
                 case 404: return new AiException("The model or deployment was not found" + suffix + ". Check its name and the address in Settings, tab AI.") { IsFatal = true };
             }
 
             var detail = GetErrorMessage(content);
+
+            // Gemini answers 400, not 401, to a wrong key.
+            if (status == 400 && detail.IndexOf("API key", StringComparison.OrdinalIgnoreCase) >= 0) return CreateKeyError(suffix);
+
             return new AiException("The provider returned an error" + suffix + (detail.Length == 0 ? "." : ": " + detail))
             {
                 IsFatal = status == 429 || status < 400, CanRetry = status == 429 || status >= 500, RetryDelay = GetRetryDelay(response)
             };
+        }
+
+        private static AiException CreateKeyError(string suffix)
+        {
+            return new AiException("The provider refused the API key or your access" + suffix + ". Check them in Settings, tab AI.") { IsFatal = true };
         }
 
         private static TimeSpan GetRetryDelay(HttpResponseMessage response)
@@ -119,7 +128,10 @@ namespace DataverseAgentReadiness.Ai
         {
             try
             {
-                return Clean((string)(JObject.Parse(content)["error"] as JObject)?["message"]);
+                // Gemini puts the error in a list.
+                var answer = JToken.Parse(content);
+                var error = (answer is JArray list ? list.FirstOrDefault() : answer) as JObject;
+                return Clean((string)(error?["error"] as JObject)?["message"]);
             }
             catch (Exception ex) when (ex is JsonException || ex is ArgumentException)
             {
@@ -130,7 +142,7 @@ namespace DataverseAgentReadiness.Ai
         private string Clean(string message)
         {
             var text = (message ?? string.Empty).Replace(key, "(hidden)");
-            text = Regex.Replace(text, @"\bsk-[\w*-]+", "(hidden)");
+            text = Regex.Replace(text, @"\b(sk-|AIza|AQ\.)[\w*.-]+", "(hidden)");
             text = new string(Regex.Replace(text, @"\s+", " ").Where(c => !char.IsControl(c)).ToArray()).Trim();
             return text.Length > MaxErrorLength ? text.Substring(0, MaxErrorLength) + "..." : text;
         }

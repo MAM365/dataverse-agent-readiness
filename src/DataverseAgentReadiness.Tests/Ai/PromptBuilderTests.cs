@@ -121,6 +121,19 @@ namespace DataverseAgentReadiness.Tests.Ai
         }
 
         [TestMethod]
+        public void CustomProvider_GetsOnlyTheCommonParameters()
+        {
+            var settings = new AiSettings { Provider = AiProvider.Custom, Endpoint = AiSettings.GeminiEndpoint, Model = "some-model" };
+            var requests = PromptBuilder.Build(GetItems(SampleTables.Project()), settings, 1033);
+
+            // Gemini rejects unknown parameters.
+            CollectionAssert.AreEquivalent(
+                new[] { "model", "messages", "max_completion_tokens", "response_format" }, JObject.Parse(requests.Single().Body).Properties().Select(p => p.Name).ToArray());
+            StringAssert.Contains(RequestPreview.Format(requests, settings), "Sent to: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
+            StringAssert.Contains(RequestPreview.Format(requests, settings), "Authorization header, not shown");
+        }
+
+        [TestMethod]
         public void Preview_ShowsTheWholeBodyAndTheDestination()
         {
             var requests = Build(SampleTables.Project());

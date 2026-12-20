@@ -66,6 +66,37 @@ namespace DataverseAgentReadiness.Tests.Settings
         }
 
         [TestMethod]
+        public void CustomProvider_AcceptsAnyHttpsBaseAddress()
+        {
+            const string Gemini = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+            foreach (var address in new[] { AiSettings.GeminiEndpoint, AiSettings.GeminiEndpoint.TrimEnd('/'), " " + Gemini + " " })
+                Assert.AreEqual(Gemini, Custom(address).GetRequestUrl().ToString());
+            Assert.AreEqual("https://ai.example.com:8443/v1/chat/completions", Custom("https://ai.example.com:8443/v1").GetRequestUrl().ToString());
+
+            foreach (var address in new[] { null, "", "example.com/v1", "http://example.com/v1", "https://user:pass@example.com/v1", "https://example.com/v1?key=abc", "https://example.com/v1#x" })
+                Assert.IsNull(Custom(address).GetRequestUrl(), address);
+
+            StringAssert.Contains(AiSettingsInput.Complete(Custom("http://example.com"), Key, null), "base address");
+            var withoutModel = Custom(AiSettings.GeminiEndpoint);
+            withoutModel.Model = null;
+            StringAssert.Contains(AiSettingsInput.Complete(withoutModel, Key, null), "model name");
+        }
+
+        [TestMethod]
+        public void CustomProvider_IsSavedWithItsEncryptedKeyAndKeepsItForThatAddressOnly()
+        {
+            var settings = Custom(AiSettings.GeminiEndpoint);
+            Assert.IsNull(AiSettingsInput.Complete(settings, Key, null));
+            new SettingsStore().Save(new PluginSettings { Ai = settings });
+
+            Assert.IsFalse(File.ReadAllText(Directory.GetFiles(Paths.SettingsPath, "*", SearchOption.AllDirectories).Single()).Contains("SECRET"));
+            var loaded = new SettingsStore().Load().Ai;
+            Assert.AreEqual(AiProvider.Custom, loaded.Provider);
+            Assert.AreEqual(Key, SecretProtector.Unprotect(loaded.ProtectedKey));
+            StringAssert.Contains(AiSettingsInput.Complete(Custom("https://example.com/v1"), "", loaded), "enter the API key");
+        }
+
+        [TestMethod]
         public void SavedKey_IsKeptOnlyForTheSameAddress()
         {
             var saved = Azure("https://contoso.openai.azure.com");
@@ -93,6 +124,8 @@ namespace DataverseAgentReadiness.Tests.Settings
             StringAssert.Contains(AiSettingsInput.Complete(Azure("https://a.openai.azure.com"), "two words", null), "not allowed");
             Assert.IsNull(AiSettingsInput.Complete(new AiSettings(), "", Azure("https://a.openai.azure.com")));
         }
+
+        private static AiSettings Custom(string address) => new AiSettings { Provider = AiProvider.Custom, Endpoint = address, Model = "my-model" };
 
         private static AiSettings Azure(string address) => new AiSettings { Endpoint = address, Model = "my-model" };
     }

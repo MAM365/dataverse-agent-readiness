@@ -16,7 +16,7 @@ It scans table, column and choice metadata, Quick Find views, the Dataverse sear
 
 ### AI descriptions
 Optional. The tool can suggest descriptions for tables and columns that have none, or a weak one. **This version only suggests: it writes nothing to Dataverse.**
-1. In **Settings**, tab **AI**, choose Azure OpenAI or OpenAI and enter your own deployment or model name and API key. The model must support structured outputs.
+1. In **Settings**, tab **AI**, choose Azure OpenAI, OpenAI, or **OpenAI-compatible (custom base URL)**, and enter your own deployment or model name and API key. For Google Gemini, choose the last one and click **Use the Google Gemini address**. The model must support structured outputs.
 2. After a scan, open the **Fix** tab and tick the descriptions you want, or click **Select all empty**.
 3. Click **Generate**. Before the first call, a window shows exactly what is sent. Your provider may charge you for the calls.
 4. Compare the current and suggested texts, edit them if needed, and tick **Accept** for the ones you want.
@@ -44,7 +44,7 @@ Documentation and source: https://github.com/MAM365/dataverse-agent-readiness#re
 - Number of potentially sensitive columns exposed to search, and in Quick Find on tables that are not indexed.
 - HTML, CSV and JSON reports.
 - Settings for the thresholds and word lists.
-- AI suggestions for table and column descriptions, with your own Azure OpenAI or OpenAI key, reviewed side by side.
+- AI suggestions for table and column descriptions, with your own key for Azure OpenAI, OpenAI or an OpenAI-compatible provider such as Google Gemini, reviewed side by side.
 
 **Planned for v1.0**
 - Writing the suggestions you accept, into an unmanaged solution you choose.
@@ -55,6 +55,10 @@ The current version only reads metadata and the configuration of agent knowledge
 **AI descriptions** are off until you set up a provider. When you click **Send** or **Generate**, the tool sends names, types, lookup targets, choice labels and existing descriptions of the tables and columns concerned. It never sends record data, the name or address of the environment, agent names or user names. Your API key is encrypted for your Windows user and is never shown, exported or logged.
 
 The provider processes what is sent under its own terms. [Azure OpenAI](https://learn.microsoft.com/azure/foundry/responsible-ai/openai/data-privacy) does not use it to train models, but may keep a sample for abuse review, and "Global" deployments may process it in any region. [OpenAI](https://developers.openai.com/api/docs/guides/your-data) does not train on it by default, and keeps abuse monitoring logs for up to 30 days by default.
+
+> **Free tiers:** some providers may use your prompts to improve their products and let people review them. This is the case of the [Gemini API free tier](https://ai.google.dev/gemini-api/terms) (the terms differ in the European Economic Area, Switzerland and the United Kingdom). Use a paid tier for real environments.
+
+With a custom base URL, what is sent goes to the address you enter: use only a provider you trust, and read its terms.
 
 Reports are saved only where you choose. They contain the address of your environment, the names and descriptions of your tables and columns, and the names of your agents. Check them before sharing.
 

@@ -15,8 +15,13 @@ namespace DataverseAgentReadiness.Settings
             if (string.IsNullOrWhiteSpace(edited.Model) && string.IsNullOrWhiteSpace(edited.Endpoint) && key.Length == 0) return null;
 
             var url = edited.GetRequestUrl();
-            if (url == null) return "AI: enter the address of your Azure OpenAI resource, e.g. https://my-resource.openai.azure.com";
-            if (string.IsNullOrWhiteSpace(edited.Model)) return edited.Provider == AiProvider.OpenAi ? "AI: enter the model name." : "AI: enter the deployment name.";
+            if (url == null)
+            {
+                return edited.Provider == AiProvider.Custom
+                    ? "AI: enter the base address of the provider. It must start with https:// and have no key or parameter in it."
+                    : "AI: enter the address of your Azure OpenAI resource, e.g. https://my-resource.openai.azure.com";
+            }
+            if (string.IsNullOrWhiteSpace(edited.Model)) return edited.Provider == AiProvider.AzureOpenAi ? "AI: enter the deployment name." : "AI: enter the model name.";
             if (key.Any(c => c <= ' ' || c > '~')) return "AI: the API key contains a space or a character that is not allowed.";
 
             // A saved key belongs to one address: it is never sent to another one.

@@ -15,7 +15,7 @@ namespace DataverseAgentReadiness.Ai
         {
             var text = new StringBuilder();
             text.Append("Sent to: ").Append(settings.GetRequestUrl()).Append('\n');
-            text.Append("Key: sent in the ").Append(settings.Provider == AiProvider.OpenAi ? "Authorization" : "api-key").Append(" header, not shown\n");
+            text.Append("Key: sent in the ").Append(settings.Provider == AiProvider.AzureOpenAi ? "api-key" : "Authorization").Append(" header, not shown\n");
             for (var i = 0; i < requests.Count; i++)
             {
                 text.Append("\n===== Request ").Append(i + 1).Append(" of ").Append(requests.Count).Append(": ").Append(requests[i].TableLogicalName).Append(" =====\n");

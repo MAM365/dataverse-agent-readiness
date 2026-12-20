@@ -242,6 +242,35 @@ namespace DataverseAgentReadiness.Tests.Ui
             });
         }
 
+        [TestMethod]
+        public void Settings_GeminiPreset_FillsTheAddressButNotTheModel()
+        {
+            RunInForm(new Panel(), panel =>
+            {
+                using (var form = new SettingsForm(new RuleSettings()) { StartPosition = FormStartPosition.Manual, Left = -3000 })
+                {
+                    form.Show();
+                    ((TabControl)Find(form, "tabs")).SelectedIndex = 7;
+                    var preset = (Button)Find(form, "btnGemini");
+                    Assert.IsFalse(preset.Enabled);
+
+                    ((ComboBox)Find(form, "cmbProvider")).SelectedIndex = (int)AiProvider.Custom;
+                    preset.PerformClick();
+                    Assert.AreEqual(AiSettings.GeminiEndpoint, Find(form, "txtEndpoint").Text);
+                    Assert.AreEqual(string.Empty, Find(form, "txtModel").Text);
+
+                    Find(form, "txtKey").Text = "my-secret-key";
+                    ((Button)Find(form, "btnSave")).PerformClick();
+                    StringAssert.Contains(Find(form, "lblError").Text, "enter the model name");
+
+                    Find(form, "txtModel").Text = "some-model";
+                    ((Button)Find(form, "btnSave")).PerformClick();
+                    Assert.AreEqual(AiProvider.Custom, form.Ai.Provider);
+                    Assert.AreEqual("my-secret-key", SecretProtector.Unprotect(form.Ai.ProtectedKey));
+                }
+            });
+        }
+
         /// <summary>Four empty descriptions, one existing and one that cannot be updated.</summary>
         private static ScanResult CreateFixScan()
         {
