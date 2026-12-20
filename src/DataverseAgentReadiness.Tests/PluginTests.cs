@@ -64,7 +64,7 @@ namespace DataverseAgentReadiness.Tests
 
             Assert.AreEqual("MAM365", plugin.UserName);
             Assert.AreEqual("dataverse-agent-readiness", plugin.RepositoryName);
-            Assert.AreEqual("https://mustaphaamrani.com/dataverse-agent-readiness/", plugin.HelpUrl);
+            Assert.AreEqual("https://github.com/MAM365/dataverse-agent-readiness#readme", plugin.HelpUrl);
             Assert.IsTrue(Uri.IsWellFormedUriString(plugin.HelpUrl, UriKind.Absolute));
         }
     }

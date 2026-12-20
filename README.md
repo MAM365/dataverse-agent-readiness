@@ -3,9 +3,9 @@
 An open-source [XrmToolBox](https://www.xrmtoolbox.com/) tool that answers one question:
 **is this Dataverse data understandable and safe for an AI agent to use?**
 
-It scans table, column and choice metadata, Quick Find views, Dataverse search and Copilot knowledge configuration. It scores readiness per table, solution and environment, lists actionable findings, and can generate missing descriptions with an LLM. Generated descriptions are reviewed by a human and written to an unmanaged solution.
+It scans table, column and choice metadata, Quick Find views and the Dataverse search status. It scores readiness per table and for the whole scan, and lists findings with what to do about them.
 
-> **Status:** early development (milestone M3). The tool reads metadata, checks it against 15 [rules](docs/rules.md), and shows scores and findings in grids. Copilot knowledge rules, exports and AI descriptions come next.
+> **Status:** early development (milestone M3). Not released yet: build it from source to try it.
 
 ## Try the current build
 1. Connect to an environment, then click **Load solutions**.
@@ -22,16 +22,21 @@ Minimum privileges for reading: System Customizer should be enough. This still n
 ## Install
 Coming soon from the XrmToolBox Tool Library.
 
-Documentation: https://mustaphaamrani.com/dataverse-agent-readiness/ - Source: https://github.com/MAM365/dataverse-agent-readiness
+Documentation and source: https://github.com/MAM365/dataverse-agent-readiness#readme
 
-## Features (planned for v1.0)
-- Readiness score per table, solution and environment, with findings and remediation steps.
-- Rules for descriptions, naming, Dataverse search, Quick Find, sensitive columns and Copilot knowledge.
+## Features
+**Available now**
+- Readiness score per table and for the whole scan, explained in [rules.md](docs/rules.md#scoring).
+- 15 [rules](docs/rules.md) on descriptions, naming, Dataverse search, Quick Find and sensitive columns, with remediation steps.
+- Number of potentially sensitive columns exposed to search.
+
+**Planned for v1.0**
+- Rules on Copilot knowledge configuration (synonyms and glossary terms).
 - HTML, CSV and JSON reports.
 - AI-assisted descriptions (Azure OpenAI or an OpenAI-compatible endpoint). You review every suggestion, and only accepted ones are written, into an unmanaged solution you choose.
 
 ## Privacy
-Read-only by default. No record data is sent anywhere unless you opt in. No telemetry.
+The current version only reads metadata: it writes nothing to Dataverse and reads no business records. No telemetry.
 
 ## Build from source
 Requirements: Windows and the .NET SDK (8 or later). Visual Studio is not required, because the .NET Framework 4.8 reference assemblies come from NuGet.

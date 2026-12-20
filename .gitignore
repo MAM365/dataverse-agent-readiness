@@ -6,7 +6,5 @@ TestResults/
 *.user
 *.suo
 
-# Private planning documents
-/ROADMAP-Dataverse-Agent-Readiness.md
-/PROMPT-Coding-Agent.md
+# Real environment exports
 /samples/

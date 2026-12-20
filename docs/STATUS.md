@@ -8,7 +8,7 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M0 Solution skeleton | Done, pushed |
 | M1 Model and collectors | Done, pushed |
 | M2 Rule engine, T01-T09 and C01-C06 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
-| M3 Scoring and UI grids | Done, checked in XrmToolBox. Committed locally, not pushed yet |
+| M3 Scoring and UI grids | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M4 Knowledge collector, K01-K03 | Not started |
 | M5 Exports and settings | Not started |
 | M6 AI descriptions, review and apply | Not started |
@@ -30,9 +30,6 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 - "Include managed tables" covers tables of origin Managed only. Microsoft tables stay, although Dataverse reports many of them as managed.
 - Release build: 0 warnings. Tests: 242 passed.
 
-## Left in M3
-Push to `origin/main`, then check GitHub Actions.
-
 ## Reference numbers
 Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
 
@@ -50,6 +47,9 @@ Checked in XrmToolBox on the test environment on 2026-12-20, with the default se
 - M5: include the sensitive column counter in the HTML, CSV and JSON exports.
 - M5: save and edit `RuleSettings` with `SettingsManager`. Until then, every rule setting, including the always-include list, can only be changed in code.
 - M6: verify the retrieve-then-update pattern for descriptions.
+- M7: rewrite the `.nuspec` description, which announces features that did not exist in M3 (Copilot knowledge, fixes), to match what is released.
+- M7: use full URLs in the README for `docs/rules.md` and `LICENSE`; relative links may not work on the NuGet page.
+- M7: the README and the Help button point to the GitHub README. Point them to the documentation article on mustaphaamrani.com (spec 5.8) once it is published.
 - Before v1.0: validate the Microsoft table criterion on a Sales or Service environment (see "Known limits" in rules.md).
 - Not verified yet: whether System Customizer is enough to run a scan; the Quick Find parser on a FetchXML sample exported from a real environment.
 
