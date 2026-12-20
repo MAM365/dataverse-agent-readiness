@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DataverseAgentReadiness.Model;
+using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
@@ -35,6 +36,13 @@ namespace DataverseAgentReadiness.Collectors.Dataverse
                 OrganizationName = organization.GetAttributeValue<string>("name"),
                 BaseLanguageCode = organization.GetAttributeValue<int>("languagecode")
             };
+        }
+
+        /// <inheritdoc />
+        /// <remarks>Source: https://learn.microsoft.com/dotnet/api/microsoft.crm.sdk.messages.retrieveprovisionedlanguagesrequest</remarks>
+        public IList<int> GetLanguageCodes()
+        {
+            return ((RetrieveProvisionedLanguagesResponse)service.Execute(new RetrieveProvisionedLanguagesRequest())).RetrieveProvisionedLanguages;
         }
 
         /// <inheritdoc />

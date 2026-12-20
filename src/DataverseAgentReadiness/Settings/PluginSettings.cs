@@ -47,6 +47,9 @@ namespace DataverseAgentReadiness.Settings
         /// <summary>Last choice of the "Include system columns" option.</summary>
         public bool IncludeSystemColumns { get; set; }
 
+        /// <summary>AI provider; null when it is not set up.</summary>
+        public AiSettings Ai { get; set; }
+
         /// <summary>Returns new rule settings: the saved values, and the defaults for the others.</summary>
         public RuleSettings ToRuleSettings()
         {

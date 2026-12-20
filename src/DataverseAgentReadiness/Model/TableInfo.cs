@@ -21,6 +21,9 @@ namespace DataverseAgentReadiness.Model
         /// <summary>Description in the evaluated language.</summary>
         public LocalizedText Description { get; set; } = LocalizedText.Empty;
 
+        /// <summary>Descriptions in every language that has one.</summary>
+        public IList<LocalizedText> Descriptions { get; set; } = new List<LocalizedText>();
+
         /// <summary>True for a custom table.</summary>
         public bool IsCustom { get; set; }
 
@@ -32,6 +35,9 @@ namespace DataverseAgentReadiness.Model
 
         /// <summary>True when the table can be customized (writes are allowed only then).</summary>
         public bool IsCustomizable { get; set; }
+
+        /// <summary>True when the tool may change the description: unmanaged and customizable.</summary>
+        public bool CanBeUpdated => !IsManaged && IsCustomizable;
 
         /// <summary>True when the table is shown in Advanced Find.</summary>
         public bool IsValidForAdvancedFind { get; set; }

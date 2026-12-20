@@ -20,7 +20,7 @@ namespace DataverseAgentReadiness.Rules
         /// <inheritdoc />
         public abstract Finding Evaluate(TableInfo table, RuleContext context);
 
-        /// <summary>Creates a finding on the table. A table that cannot be customized is never AI-fixable.</summary>
+        /// <summary>Creates a finding on the table. A managed table, or one that cannot be customized, is never AI-fixable.</summary>
         protected Finding CreateFinding(TableInfo table, string message, string remediation, Fixability fixability)
         {
             return new Finding
@@ -30,7 +30,7 @@ namespace DataverseAgentReadiness.Rules
                 TableLogicalName = table.LogicalName,
                 Message = message,
                 Remediation = remediation,
-                Fixability = fixability == Fixability.Ai && !table.IsCustomizable ? Fixability.None : fixability
+                Fixability = fixability == Fixability.Ai && !table.CanBeUpdated ? Fixability.None : fixability
             };
         }
     }

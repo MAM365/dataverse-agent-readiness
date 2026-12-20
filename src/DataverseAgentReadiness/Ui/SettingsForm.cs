@@ -8,7 +8,7 @@ using DataverseAgentReadiness.Settings;
 
 namespace DataverseAgentReadiness.Ui
 {
-    /// <summary>Window that edits the thresholds and lists of the rules.</summary>
+    /// <summary>Window that edits the thresholds and lists of the rules, and the AI provider.</summary>
     internal sealed class SettingsForm : Form
     {
         private readonly NumericUpDown numTable = CreateThreshold("numTable", "Table description, minimum length (T02)");
@@ -20,10 +20,13 @@ namespace DataverseAgentReadiness.Ui
         private readonly TextBox txtPrefixes = CreateList("txtPrefixes", "Microsoft prefixes");
         private readonly TextBox txtTables = CreateList("txtTables", "Microsoft tables");
         private readonly TextBox txtGenerated = CreateList("txtGenerated", "Default descriptions");
+        private readonly TabControl tabs = new TabControl { Name = "tabs", Dock = DockStyle.Fill, Multiline = true, TabIndex = 0 };
+        private readonly AiSettingsPage pageAi;
         private readonly Label lblError = new Label { Name = "lblError", AutoSize = true, ForeColor = Color.Firebrick, Dock = DockStyle.Fill, Padding = new Padding(3) };
 
-        public SettingsForm(RuleSettings rules)
+        public SettingsForm(RuleSettings rules, AiSettings ai = null)
         {
+            pageAi = new AiSettingsPage(ai);
             Text = "Settings - " + Plugin.PluginName;
             ClientSize = new Size(680, 420);
             MinimumSize = new Size(560, 380);
@@ -32,7 +35,6 @@ namespace DataverseAgentReadiness.Ui
             MinimizeBox = false;
             MaximizeBox = false;
 
-            var tabs = new TabControl { Name = "tabs", Dock = DockStyle.Fill, Multiline = true, TabIndex = 0 };
             tabs.TabPages.Add(CreateThresholdPage());
             tabs.TabPages.Add(CreateListPage(txtSensitive, "A column is potentially sensitive when its name contains one of these words (C06). Words of 4 letters or fewer must match a whole word. One per line."));
             tabs.TabPages.Add(CreateListPage(txtCode, "A text column whose name contains one of these whole words is treated as a code or reference (C04). One per line."));
@@ -40,6 +42,7 @@ namespace DataverseAgentReadiness.Ui
             tabs.TabPages.Add(CreateListPage(txtPrefixes, "Tables and columns with these prefixes are Microsoft components, in addition to the Microsoft publishers of the environment. One per line. Load the solutions again to refresh the table list."));
             tabs.TabPages.Add(CreateListPage(txtTables, "Logical names of Microsoft tables that are always checked by T05 and T07. One per line."));
             tabs.TabPages.Add(CreateListPage(txtGenerated, "A knowledge source description that starts with one of these texts is reported as a default text (K01). One per line. Add the text of other languages here."));
+            tabs.TabPages.Add(pageAi);
 
             var btnDefaults = new Button { Name = "btnDefaults", Text = "Restore defaults", AutoSize = true, TabIndex = 0 };
             var btnSave = new Button { Name = "btnSave", Text = "Save", AutoSize = true, TabIndex = 1 };
@@ -66,6 +69,9 @@ namespace DataverseAgentReadiness.Ui
 
         /// <summary>The edited settings; null until the user saves valid ones.</summary>
         public RuleSettings Rules { get; private set; }
+
+        /// <summary>The edited AI settings, with the encrypted key; null when AI is not set up.</summary>
+        public AiSettings Ai { get; private set; }
 
         private void ShowRules(RuleSettings rules)
         {
@@ -96,11 +102,17 @@ namespace DataverseAgentReadiness.Ui
                 GeneratedKnowledgeDescriptions = RuleSettingsInput.ParseList(txtGenerated.Text)
             };
 
-            var errors = RuleSettingsInput.Validate(rules);
+            var aiError = pageAi.Read(out var ai);
+            var errors = RuleSettingsInput.Validate(rules).Concat(aiError == null ? new string[0] : new[] { aiError }).ToList();
             lblError.Text = string.Join(Environment.NewLine, errors);
-            if (errors.Any()) return;
+            if (errors.Any())
+            {
+                if (errors[0] == aiError) tabs.SelectedTab = pageAi;
+                return;
+            }
 
             Rules = rules;
+            Ai = ai;
             DialogResult = DialogResult.OK;
         }
 

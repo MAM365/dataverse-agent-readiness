@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using DataverseAgentReadiness.Model;
 using Microsoft.Xrm.Sdk;
@@ -32,6 +33,15 @@ namespace DataverseAgentReadiness.Collectors
             return baseLabel == null
                 ? LocalizedText.Empty
                 : new LocalizedText(baseLabel.Label, baseLabel.LanguageCode);
+        }
+
+        /// <summary>Returns the texts of a label in every language that has one.</summary>
+        public static IList<LocalizedText> GetAll(Label label)
+        {
+            return (label?.LocalizedLabels ?? Enumerable.Empty<LocalizedLabel>())
+                .Where(l => !string.IsNullOrWhiteSpace(l.Label))
+                .Select(l => new LocalizedText(l.Label, l.LanguageCode))
+                .ToList();
         }
     }
 }

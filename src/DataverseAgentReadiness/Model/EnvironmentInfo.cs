@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace DataverseAgentReadiness.Model
 {
     /// <summary>Organization-level information read at the start of a scan.</summary>
@@ -11,5 +13,8 @@ namespace DataverseAgentReadiness.Model
 
         /// <summary>Base language LCID of the organization (<c>organization.languagecode</c>), used to read labels.</summary>
         public int BaseLanguageCode { get; set; }
+
+        /// <summary>LCIDs of the languages enabled in the environment; null when they could not be read.</summary>
+        public IList<int> LanguageCodes { get; set; }
     }
 }

@@ -7,7 +7,7 @@ using DataverseAgentReadiness.Model;
 
 namespace DataverseAgentReadiness.Ui
 {
-    /// <summary>Right panel: environment score, Tables grid, findings of the selected table, environment findings and text details.</summary>
+    /// <summary>Right panel: environment score, Tables grid, findings of the selected table, suggested descriptions, environment findings and text details.</summary>
     internal sealed class ResultsPanel : UserControl
     {
         private readonly Label lblScore = CreateHeaderLabel("lblScore");
@@ -25,6 +25,7 @@ namespace DataverseAgentReadiness.Ui
         };
         private readonly TabPage tabFindings = new TabPage("Findings");
         private readonly TabPage tabEnvironment = new TabPage("Environment");
+        private readonly TabPage tabFix = new TabPage("Fix");
         private readonly Bitmap shield = new Icon(SystemIcons.Shield, 16, 16).ToBitmap();
 
         private ScanResult scan;
@@ -42,7 +43,8 @@ namespace DataverseAgentReadiness.Ui
             tabDetails.Controls.Add(txtSummary);
 
             var tabs = new TabControl { Name = "tabs", Dock = DockStyle.Fill };
-            tabs.TabPages.AddRange(new[] { tabFindings, tabEnvironment, tabDetails });
+            tabFix.Controls.Add(Fix);
+            tabs.TabPages.AddRange(new[] { tabFindings, tabFix, tabEnvironment, tabDetails });
 
             var split = new SplitContainer { Orientation = Orientation.Horizontal, Size = new Size(600, 500), SplitterDistance = 260, Dock = DockStyle.Fill };
             split.Panel1.Controls.Add(gridTables);
@@ -59,6 +61,9 @@ namespace DataverseAgentReadiness.Ui
             gridTables.SelectionChanged += (sender, e) => ShowSelectedTable();
         }
 
+        /// <summary>Review of the suggested descriptions.</summary>
+        public FixPanel Fix { get; } = new FixPanel { Name = "fixPanel", Dock = DockStyle.Fill };
+
         /// <summary>The scan shown; null when a message is shown instead.</summary>
         public ScanResult Scan => scan;
 
@@ -73,6 +78,8 @@ namespace DataverseAgentReadiness.Ui
             lblTable.Text = string.Empty;
             tabFindings.Text = "Findings";
             tabEnvironment.Text = "Environment";
+            Fix.Clear();
+            tabFix.Text = "Fix";
             lblScore.Text = message;
             lblScore.BackColor = Color.Empty;
             lblSensitive.Visible = false;
@@ -105,6 +112,9 @@ namespace DataverseAgentReadiness.Ui
             FillFindings(gridEnvironment, environmentRows);
             tabEnvironment.Text = "Environment (" + environmentRows.Count + ")";
             txtSummary.Text = ScanSummaryFormatter.Format(result);
+
+            Fix.ShowScan(result);
+            tabFix.Text = "Fix (" + Fix.ItemCount + ")";
 
             scan = result;
             ShowSelectedTable();

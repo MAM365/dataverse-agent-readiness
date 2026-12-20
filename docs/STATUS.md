@@ -10,8 +10,8 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M2 Rule engine, T01-T09 and C01-C06 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M3 Scoring and UI grids | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M4 Knowledge collector, K01-K03 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
-| M5 Exports and settings | Done, checked in XrmToolBox. Committed locally, not pushed yet |
-| M6 AI descriptions, review and apply | Not started |
+| M5 Exports and settings | Done, pushed, checked in XrmToolBox, GitHub Actions green |
+| M6 AI descriptions, review and apply | Step 1 (generate and review) coded and committed locally. Not pushed: waiting for the check in XrmToolBox. Step 2 (apply and publish) not started |
 | M7 Packaging, README, docs | Not started |
 
 ## Done in M2
@@ -46,8 +46,17 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 - The cap reason of C06 now reads "potentially sensitive columns (C06)", because the table may not be indexed.
 - Release build: 0 warnings. Tests: 308 passed.
 
-## Left in M5
-- Push once the owner confirms, then check GitHub Actions.
+## Done in M6, step 1
+- **Fix** tab, AI settings, request preview, generation (`Fix` and `Ai` folders). Nothing is written to Dataverse: there is no update code yet.
+- Decisions by the owner: record data is never sent, with no option; managed components are excluded even when customizable; only Azure OpenAI and OpenAI in v1.0.
+- `Fixability` is now `None` for managed components in the grids and exports. Findings and scores are unchanged.
+- The scan also reads the languages of the environment and the descriptions in every language. The Fix tab compares with the language being written, not with the language of the user.
+- Errors of the provider are cleaned, and the text of a refused key (HTTP 401 and 403) is never shown, because providers repeat a part of the key in it.
+- Release build: 0 warnings. Tests: 342 passed. Both provider addresses were called with a fake key only; a real generation is not tested yet.
+
+## Left in M6
+1. Check step 1 in XrmToolBox with a real key.
+2. Step 2: apply and publish, after the owner agrees.
 
 ## Reference numbers
 Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings and no knowledge source. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
@@ -77,8 +86,7 @@ Also checked: the HTML, CSV and JSON exports, the validation and **Restore defau
 
 ## Open points
 **Later**
-- M6: add the AI provider settings (encrypted key) and the output language to the Settings window.
-- M6: verify the retrieve-then-update pattern for descriptions.
+- M6, step 2: verify on the test environment that only the description changes (retrieve, then update).
 - Later: `bot.template` seems to tell the experience (`default-...` seen on a classic agent, `cliagent-...` for new ones according to a blog post). The values are not documented; check them before using them for K02 and K03.
 - M7: rewrite the `.nuspec` description, which announces features that do not exist yet (fixes), to match what is released.
 - M7: use full URLs in the README for `docs/rules.md` and `LICENSE`; relative links may not work on the NuGet page.

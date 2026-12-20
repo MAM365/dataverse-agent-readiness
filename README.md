@@ -5,7 +5,7 @@ An open-source [XrmToolBox](https://www.xrmtoolbox.com/) tool that answers one q
 
 It scans table, column and choice metadata, Quick Find views, the Dataverse search status and the Dataverse knowledge sources of your agents. It scores readiness per table and for the whole scan, and lists findings with what to do about them.
 
-> **Status:** early development (milestone M5). Not released yet: build it from source to try it.
+> **Status:** early development (milestone M6). Not released yet: build it from source to try it.
 
 ## Try the current build
 1. Connect to an environment, then click **Load solutions**.
@@ -14,6 +14,16 @@ It scans table, column and choice metadata, Quick Find views, the Dataverse sear
 4. Read the environment score and the numbers of potentially sensitive columns, then select a table to see its findings. The **Environment** tab lists environment findings and anything that could not be evaluated. The **Details** tab shows the collected metadata as text.
 5. Click **Export** to save the result as HTML, CSV or JSON.
 
+### AI descriptions
+Optional. The tool can suggest descriptions for tables and columns that have none, or a weak one. **This version only suggests: it writes nothing to Dataverse.**
+1. In **Settings**, tab **AI**, choose Azure OpenAI or OpenAI and enter your own deployment or model name and API key. The model must support structured outputs.
+2. After a scan, open the **Fix** tab and tick the descriptions you want, or click **Select all empty**.
+3. Click **Generate**. Before the first call, a window shows exactly what is sent. Your provider may charge you for the calls.
+4. Compare the current and suggested texts, edit them if needed, and tick **Accept** for the ones you want.
+
+Managed or non-customizable tables and columns are listed but cannot be updated.
+
+### Settings
 Use **Settings** to change the thresholds and word lists of the rules, for example to add sensitive words in your language. Changes apply to the next scan. The settings are saved in the XrmToolBox settings folder, with the solutions of your last scan for each connection.
 
 The score is explained in [rules.md](docs/rules.md#scoring).
@@ -34,12 +44,17 @@ Documentation and source: https://github.com/MAM365/dataverse-agent-readiness#re
 - Number of potentially sensitive columns exposed to search, and in Quick Find on tables that are not indexed.
 - HTML, CSV and JSON reports.
 - Settings for the thresholds and word lists.
+- AI suggestions for table and column descriptions, with your own Azure OpenAI or OpenAI key, reviewed side by side.
 
 **Planned for v1.0**
-- AI-assisted descriptions (Azure OpenAI or an OpenAI-compatible endpoint). You review every suggestion, and only accepted ones are written, into an unmanaged solution you choose.
+- Writing the suggestions you accept, into an unmanaged solution you choose.
 
 ## Privacy
 The current version only reads metadata and the configuration of agent knowledge sources. It writes nothing to Dataverse and reads no business records. No telemetry.
+
+**AI descriptions** are off until you set up a provider. When you click **Send** or **Generate**, the tool sends names, types, lookup targets, choice labels and existing descriptions of the tables and columns concerned. It never sends record data, the name or address of the environment, agent names or user names. Your API key is encrypted for your Windows user and is never shown, exported or logged.
+
+The provider processes what is sent under its own terms. [Azure OpenAI](https://learn.microsoft.com/azure/foundry/responsible-ai/openai/data-privacy) does not use it to train models, but may keep a sample for abuse review, and "Global" deployments may process it in any region. [OpenAI](https://developers.openai.com/api/docs/guides/your-data) does not train on it by default, and keeps abuse monitoring logs for up to 30 days by default.
 
 Reports are saved only where you choose. They contain the address of your environment, the names and descriptions of your tables and columns, and the names of your agents. Check them before sharing.
 

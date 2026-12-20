@@ -44,6 +44,7 @@ namespace DataverseAgentReadiness.Collectors
             var result = new ScanResult { StartedOnUtc = DateTime.UtcNow, RequestedTableCount = ids.Count };
 
             result.Environment = metadata.GetEnvironment();
+            result.Environment.LanguageCodes = Try(result, "Languages", () => metadata.GetLanguageCodes());
             result.SearchStatus = Try(result, DataverseConstants.SearchStatusMessage, () => searchStatus.GetSearchStatus());
             result.Publishers = Try(result, "Publishers", () => publishers.GetPublishers());
             result.Knowledge = CollectKnowledge(result);

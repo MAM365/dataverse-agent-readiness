@@ -17,6 +17,9 @@ namespace DataverseAgentReadiness.Model
         /// <summary>Description in the evaluated language.</summary>
         public LocalizedText Description { get; set; } = LocalizedText.Empty;
 
+        /// <summary>Descriptions in every language that has one.</summary>
+        public IList<LocalizedText> Descriptions { get; set; } = new List<LocalizedText>();
+
         /// <summary>Simplified data type.</summary>
         public ColumnKind Kind { get; set; }
 
@@ -31,6 +34,9 @@ namespace DataverseAgentReadiness.Model
 
         /// <summary>True when the column can be customized (writes are allowed only then).</summary>
         public bool IsCustomizable { get; set; }
+
+        /// <summary>True when the tool may change the description: unmanaged and customizable.</summary>
+        public bool CanBeUpdated => !IsManaged && IsCustomizable;
 
         /// <summary>True when column security is enabled.</summary>
         public bool IsSecured { get; set; }

@@ -6,6 +6,7 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
@@ -109,6 +110,9 @@ namespace DataverseAgentReadiness.Tests
                     Results = { ["EntityMetadata"] = TableIds.Select((id, i) => new EntityMetadata { MetadataId = id, LogicalName = "cr123_table" + i }).ToArray() }
                 };
             }
+
+            if (request is RetrieveProvisionedLanguagesRequest)
+                return new RetrieveProvisionedLanguagesResponse { Results = { ["RetrieveProvisionedLanguages"] = new[] { 1033 } } };
 
             Thread.Sleep(20);
             var number = Interlocked.Increment(ref tablesRead);

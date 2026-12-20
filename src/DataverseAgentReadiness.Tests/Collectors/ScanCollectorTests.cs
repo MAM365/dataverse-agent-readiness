@@ -32,6 +32,8 @@ namespace DataverseAgentReadiness.Tests.Collectors
 
             public EnvironmentInfo GetEnvironment() => new EnvironmentInfo { OrganizationName = "org", BaseLanguageCode = 1036 };
 
+            public IList<int> GetLanguageCodes() => new[] { 1033, 1036 };
+
             public TableInfo GetTable(Guid metadataId, int baseLanguageCode)
             {
                 ReceivedLanguage = baseLanguageCode;

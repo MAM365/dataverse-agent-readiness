@@ -20,6 +20,9 @@ namespace DataverseAgentReadiness.Collectors
         /// <summary>Returns the organization name and base language.</summary>
         EnvironmentInfo GetEnvironment();
 
+        /// <summary>Returns the LCIDs of the languages enabled in the environment.</summary>
+        IList<int> GetLanguageCodes();
+
         /// <summary>Returns one table with its columns and choice options.</summary>
         TableInfo GetTable(Guid metadataId, int baseLanguageCode);
 

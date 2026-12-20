@@ -54,7 +54,7 @@ Give makers, functional consultants and architects a **score per table and per e
 ## 5. Functional requirements
 
 ### 5.1 Main screen layout
-- **Toolbar**: Load solutions · Scan · Generate descriptions · Apply · Export · Settings · Help (link to blog article).
+- **Toolbar**: Load solutions · Scan · Cancel · Export · Settings · Help (link to blog article). Generating and applying descriptions start from the Fix tab.
 - **Left panel**: scope selector (solutions list with checkboxes, then tables tree with checkboxes and search box). Options: include system (non-custom) columns yes/no (default no), include managed tables yes/no (default yes for scan, writes always blocked on non-customizable items).
 - **Center grid "Tables"**: Table display name, logical name, score (0-100 with color band), # findings High/Medium/Low, Dataverse search status, used as agent knowledge yes/no.
 - **Bottom/right grid "Findings"** for the selected table: Rule ID, Severity, Object (table/column/option), Message, Remediation, Fixable (yes/no).
@@ -99,7 +99,7 @@ Severity points: High = 10, Medium = 5, Low = 2, Info = 0.
 5. Managed, with a prefix that belongs to no publisher of the environment: **Microsoft**.
 6. Other managed: **Managed** (ISV, or the customer's own solution deployed as managed).
 
-All rules apply to Customer and Managed tables. On Microsoft tables, C06 applies to every readable column and C01-C05 to columns that do not come from Microsoft. T05 and T07 apply only to user-facing Microsoft tables: not custom, shown in Advanced Find, customizable, can be indexed, user-owned and not an intersect table. A configurable list (empty by default) adds Microsoft tables that always get T05 and T07. AI fixes are offered only on customizable components.
+All rules apply to Customer and Managed tables. On Microsoft tables, C06 applies to every readable column and C01-C05 to columns that do not come from Microsoft. T05 and T07 apply only to user-facing Microsoft tables: not custom, shown in Advanced Find, customizable, can be indexed, user-owned and not an intersect table. A configurable list (empty by default) adds Microsoft tables that always get T05 and T07. AI fixes are offered only on unmanaged, customizable components.
 
 **Table rules**
 
@@ -169,14 +169,16 @@ Solution / environment score = average of table scores weighted by number of in-
 
 ### 5.5 Assisted fix (AI generation)
 
-1. User selects findings with Fixable = AI (or "select all fixable" for a table).
-2. Settings must contain: provider type (Azure OpenAI or OpenAI-compatible endpoint), endpoint URL, deployment/model name, API key, output language (default: org base language), max tokens. The key is stored encrypted with Windows DPAPI (`ProtectedData`, CurrentUser scope), never in plain text, never logged.
-3. Prompt context sent per table (batched, one call per table, max 40 columns per call): table display/schema name and existing description, for each column: display name, schema name, type, choice labels, target table for lookups, existing description. **No record data is sent by default.** Optional opt-in "include up to 3 sample values per column" with a warning dialog, disabled for C06 columns.
-4. Expected LLM output: strict JSON `{ "table": {"description": "..."}, "columns": [{"logicalName": "...", "description": "..."}] }`, validated; invalid JSON = retry once then report error. Descriptions: 1-2 sentences, max 250 characters, business language, no invented business rules, mention unit/format for numbers and dates when inferable, start with what the column represents.
-5. Review grid: Object, Current description, Suggested description (editable), Accept checkbox (default unchecked). Bulk accept/reject.
-6. Apply: user must pick a target **unmanaged solution** (dropdown, mandatory). For each accepted item: `UpdateEntityRequest` / `UpdateAttributeRequest` with only the `Description` label changed (base language LCID, keep other languages), `SolutionUniqueName` = chosen solution, `MergeLabels = true`. Skip items where `IsCustomizable` is false and report them. Then one `PublishXmlRequest` for the touched tables. [TO VERIFY: retrieve-then-update pattern so no other metadata property is overwritten]
-7. Confirmation dialog before Apply showing count of changes and target solution. Log of applied changes exported to CSV.
-8. Rescan the touched tables automatically and show score delta ("Score 42 -> 81").
+Scope: descriptions of tables and columns reported by T01, T02, C01, C02 or C04. Only **unmanaged and customizable** components can be updated. The others are listed as "Cannot update" with the reason, and are never sent to be described or written.
+
+1. The **Fix** tab lists each description once for the chosen language: empty ones first, then existing ones ("Replaces existing text"), then those that cannot be updated. Nothing is ticked at first. **Select all empty** never selects an existing description. The language is the base language of the environment by default; the user can choose another enabled language (`RetrieveProvisionedLanguagesRequest`).
+2. Settings, tab **AI**: provider (Azure OpenAI or OpenAI), address of the Azure OpenAI resource, deployment or model name, API key, maximum tokens per answer. Only `https` addresses ending with `.openai.azure.com` or `.services.ai.azure.com` are accepted; the OpenAI address is fixed. The key is encrypted with Windows DPAPI (`ProtectedData`, CurrentUser scope), never shown again, exported or logged. A saved key is never sent to another address.
+3. One request per table, at most 40 columns to describe per request. It contains the logical and display names, the type, lookup targets, choice labels and existing descriptions. The other unmanaged columns of a table are added as context when the table itself is described. The names and description of the table are sent with its columns, even when the table itself cannot be updated. **Record data is never sent, and there is no option to send it.** The environment, agents and users are never sent.
+4. The exact requests are shown before the first call to a provider and model in a session, and at any time with **Preview request**.
+5. Chat Completions API with a strict JSON schema, through `HttpClient`, without redirection. An unusable or incomplete answer is asked again once, then reported. A failed table does not stop the others; a refused key does. Descriptions: 1-2 sentences, at most 250 characters (longer ones are marked), business language, no invented business rules.
+6. Review: current and suggested text side by side, suggestion editable, **Accept** tick box off by default. **Accept all new** never accepts a suggestion that replaces a text.
+7. Apply (step 2 of M6): the user picks a target **unmanaged solution** and confirms a summary. For each accepted item, the tool reads the latest definition, including unpublished changes, skips it if its description changed since the review, changes only the description label, and sends `UpdateEntityRequest` / `UpdateAttributeRequest` with `MergeLabels = true` and `SolutionUniqueName`. Then one `PublishXmlRequest` for the changed tables only. [TO VERIFY on the test environment: no other property changes]
+8. Before applying, the tool offers to save the old and new texts to a file. After applying, it scans the changed tables again and shows the score change.
 
 ### 5.6 Exports
 - **HTML**: single self-contained file (inline CSS, no external calls), header with environment name/URL, date, tool version, environment score, sensitive column counters (see 5.4), scores per table with the reason of a cap, findings table filterable by severity (vanilla JS), items not evaluated, "Generated with Dataverse Agent Readiness - mustaphaamrani.com" footer link. Every value is HTML-encoded.
@@ -187,7 +189,7 @@ Solution / environment score = average of table scores weighted by number of in-
 ### 5.7 Settings
 Stored with XrmToolBox `SettingsManager`, which writes XML files in the XrmToolBox settings folder. Edited in the Settings window: thresholds (1 to 1000), sensitive words, code words, Microsoft prefixes, Microsoft tables that always get T05/T07, placeholder names, default knowledge descriptions. Only the values that differ from the defaults are stored. Remembered without the window: include system columns, and the solutions of the last scan per connection (one file per connection). A file that cannot be read is reported, the defaults are used, and the file is replaced only when the user saves the settings. Changes apply to the next scan.
 
-Added in M6: AI provider settings (key encrypted) and output language.
+AI provider settings are in the AI tab (see 5.5). The output language is chosen in the Fix tab, because it depends on the environment.
 
 ### 5.8 Help & promotion
 - "Help" button opens the documentation article on mustaphaamrani.com.
@@ -202,7 +204,7 @@ Added in M6: AI provider settings (key encrypted) and output language.
 | Performance | Scan of 50 custom tables in under 2 minutes on a standard environment; metadata retrieved per table; one `searchstatus` call per scan |
 | Resilience | Any rule that fails (permission, missing table) is reported as "Not evaluated" with the reason; the scan continues |
 | Permissions | Works with System Customizer for scanning; writing requires rights to customize and publish. Document minimum privileges in README |
-| Privacy | No record data leaves the environment unless the user opts in; API key encrypted; no telemetry |
+| Privacy | No record data leaves the environment; metadata is sent to the AI provider only when the user asks for it; API key encrypted; no telemetry |
 | Localisation | UI in English v1.0; labels read in org base language |
 | Accessibility | Keyboard navigation in grids, color bands always paired with text |
 | Compatibility | Latest XrmToolBox; Dataverse online (v9.2). On-premises not supported |
@@ -213,7 +215,7 @@ Added in M6: AI provider settings (key encrypted) and output language.
 - **.NET Framework 4.8**, C#, Windows Forms.
 - NuGet dev reference: **`XrmToolBoxPackage`** (latest 1.2026.9.78, targets net48, brings `Microsoft.CrmSdk.CoreAssemblies` >= 9.0.2.59, `Newtonsoft.Json`, `MscrmTools.Xrm.Connection`, `Microsoft.Extensions.AI`).
 - Plugin base: `PluginControlBase` + MEF export class implementing `PluginBase` with `[Export(typeof(IXrmToolBoxPlugin))]` and `ExportMetadata` (Name, Description, SmallImageBase64 32x32, BigImageBase64 80x80, BackgroundColor, PrimaryFontColor, SecondaryFontColor). Optionally implement `IGitHubPlugin`, `IHelpPlugin`, `IAboutPlugin`. [TO VERIFY current interface names in the template]
-- LLM calls: plain `HttpClient` + `Newtonsoft.Json` against the chat-completions REST API (Azure OpenAI or OpenAI-compatible). Do not ship extra AI SDK assemblies in v1.0 to avoid version conflicts with XrmToolBox. [TO VERIFY whether XrmToolBox now exposes a shared AI configuration that could be reused]
+- LLM calls: plain `HttpClient` + `Newtonsoft.Json` against the chat-completions REST API (Azure OpenAI or OpenAI). Do not ship extra AI SDK assemblies in v1.0 to avoid version conflicts with XrmToolBox. `XrmToolBox.Extensibility` 1.2026.9.78 has no type for shared AI settings.
 - HTML report: embedded template resource + string replacement, no external libraries.
 
 ### 7.2 Solution structure
@@ -226,7 +228,7 @@ Added in M6: AI provider settings (key encrypted) and output language.
     Model/                             ScanResult, TableInfo, ColumnInfo, Finding, Score (pure POCOs)
     Rules/                             IRule, one class per rule (T01..K03), RuleEngine
     Scoring/                           ScoreCalculator
-    Ai/                                ILlmClient, AzureOpenAiClient, PromptBuilder, ResponseParser
+    Ai/                                IChatClient, ChatClient, PromptBuilder, RequestPreview, ResponseParser, DescriptionGenerator
     Fix/                               MetadataWriter (Update + Publish)
     Export/                            HtmlExporter, CsvExporter, JsonExporter, Templates/report.html
     Settings/                          PluginSettings, SecretProtector (DPAPI)
@@ -258,7 +260,7 @@ Rules, scoring, prompt building and parsing must be **pure and unit-testable** w
 
 ## 9. Open questions
 1. Resolved: `dvtablesearchentity.entitylogicalname` stores the table logical name.
-2. Whether XrmToolBox exposes shared AI settings since it depends on `Microsoft.Extensions.AI`.
+2. Closed: XrmToolBox 1.2026.9.78 exposes no shared AI settings to tools.
 3. Framework folder convention in current Tool Library packages.
 4. Final tool name and icon (check name availability in the Tool Library and on NuGet).
 

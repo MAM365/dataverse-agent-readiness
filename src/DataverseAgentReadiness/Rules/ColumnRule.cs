@@ -20,7 +20,7 @@ namespace DataverseAgentReadiness.Rules
         /// <inheritdoc />
         public abstract Finding Evaluate(TableInfo table, ColumnInfo column, RuleContext context);
 
-        /// <summary>Creates a finding on the column. A column that cannot be customized is never AI-fixable.</summary>
+        /// <summary>Creates a finding on the column. A managed column, or one that cannot be customized, is never AI-fixable.</summary>
         protected Finding CreateFinding(TableInfo table, ColumnInfo column, string message, string remediation, Fixability fixability)
         {
             return new Finding
@@ -31,7 +31,7 @@ namespace DataverseAgentReadiness.Rules
                 ColumnLogicalName = column.LogicalName,
                 Message = message,
                 Remediation = remediation,
-                Fixability = fixability == Fixability.Ai && !column.IsCustomizable ? Fixability.None : fixability
+                Fixability = fixability == Fixability.Ai && !column.CanBeUpdated ? Fixability.None : fixability
             };
         }
     }

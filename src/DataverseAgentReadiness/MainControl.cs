@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
+using DataverseAgentReadiness.Ai;
 using DataverseAgentReadiness.Collectors;
 using DataverseAgentReadiness.Collectors.Dataverse;
 using DataverseAgentReadiness.Export;
@@ -29,6 +32,10 @@ namespace DataverseAgentReadiness
         private readonly PluginSettings settings;
 
         private bool isCancelling;
+        private string cancellingMessage;
+
+        // Provider and model whose requests the user has already seen in this session.
+        private string agreedDestination;
 
         /// <summary>Creates the control.</summary>
         public MainControl()
@@ -39,6 +46,8 @@ namespace DataverseAgentReadiness
             settings = store.Load();
             scopePanel.IncludeSystemColumns = settings.IncludeSystemColumns;
             Load += OnLoad;
+            resultsPanel.Fix.PreviewRequested += (sender, e) => ShowPreview(false);
+            resultsPanel.Fix.GenerateRequested += (sender, e) => ShowPreview(true);
 
             foreach (ReportFormat format in Enum.GetValues(typeof(ReportFormat)))
                 tsbExport.DropDownItems.Add(new ToolStripMenuItem(format.ToString().ToUpperInvariant(), null, OnExportClick) { Name = "tsmExport" + format, Tag = format });
@@ -54,19 +63,25 @@ namespace DataverseAgentReadiness
             if (store.LoadError == null) return;
 
             LogWarning("The settings file could not be read: {0}", store.LoadError);
-            Notification.Message = "The settings file could not be read, so the default settings are used. Saving the settings replaces the file.";
-            Notification.Type = NotificationType.Warning;
+            Notify(NotificationType.Warning, "The settings file could not be read, so the default settings are used. Saving the settings replaces the file.");
+        }
+
+        private void Notify(NotificationType type, string message)
+        {
+            Notification.Message = message;
+            Notification.Type = type;
             Notification.CanBeClosed = true;
             Notification.SetVisible(true);
         }
 
         private void OnSettingsClick(object sender, EventArgs e)
         {
-            using (var form = new SettingsForm(settings.ToRuleSettings()))
+            using (var form = new SettingsForm(settings.ToRuleSettings(), settings.Ai))
             {
                 if (form.ShowDialog(this) != DialogResult.OK) return;
 
                 settings.SetRules(form.Rules);
+                settings.Ai = form.Ai;
                 settings.IncludeSystemColumns = scopePanel.IncludeSystemColumns;
             }
 
@@ -123,10 +138,7 @@ namespace DataverseAgentReadiness
                     }
 
                     LogInfo("Report saved: {0}", Path.GetFileName(path));
-                    Notification.Message = "Report saved: " + path;
-                    Notification.Type = NotificationType.Success;
-                    Notification.CanBeClosed = true;
-                    Notification.SetVisible(true);
+                    Notify(NotificationType.Success, "Report saved: " + path);
                 }
             });
         }
@@ -171,17 +183,19 @@ namespace DataverseAgentReadiness
             tsbCancel.Enabled = false;
             isCancelling = true;
             CancelWorker();
-            SetWorkingMessage("Cancelling after the current table...");
+            SetWorkingMessage(cancellingMessage);
         }
 
-        private void SetScanning(bool isScanning)
+        private void SetBusy(bool isBusy)
         {
             isCancelling = false;
-            tsbCancel.Enabled = isScanning;
-            tsbScan.Enabled = !isScanning;
-            tsbLoadSolutions.Enabled = !isScanning;
-            scopePanel.Enabled = !isScanning;
-            tsbExport.Enabled = !isScanning && resultsPanel.Scan != null;
+            tsbCancel.Enabled = isBusy;
+            tsbScan.Enabled = !isBusy;
+            tsbLoadSolutions.Enabled = !isBusy;
+            scopePanel.Enabled = !isBusy;
+            tsbSettings.Enabled = !isBusy;
+            resultsPanel.Fix.Enabled = !isBusy && resultsPanel.Scan != null;
+            tsbExport.Enabled = !isBusy && resultsPanel.Scan != null;
         }
 
         /// <summary>Another environment was connected: its solutions and results must not be mixed with the previous ones.</summary>
@@ -241,13 +255,16 @@ namespace DataverseAgentReadiness
                 return;
             }
 
+            if (resultsPanel.Fix.HasSuggestions && !resultsPanel.Fix.Confirm("A new scan removes the suggested descriptions. Continue?")) return;
+
             RememberChoices();
             var rules = settings.ToRuleSettings();
             rules.IncludeSystemColumns = scopePanel.IncludeSystemColumns;
             var missingTableCount = scopePanel.MissingTableCount;
             var url = ConnectionDetail?.WebApplicationUrl;
 
-            SetScanning(true);
+            cancellingMessage = "Cancelling after the current table...";
+            SetBusy(true);
             WorkAsync(new WorkAsyncInfo
             {
                 Message = "Scanning...",
@@ -277,7 +294,7 @@ namespace DataverseAgentReadiness
                 },
                 PostWorkCallBack = args =>
                 {
-                    SetScanning(false);
+                    SetBusy(false);
                     if (args.Error != null)
                     {
                         LogError("Scan failed: {0}", args.Error);
@@ -287,11 +304,86 @@ namespace DataverseAgentReadiness
 
                     var scan = (ScanResult)args.Result;
                     resultsPanel.ShowScan(scan);
+                    resultsPanel.Fix.Enabled = true;
                     tsbExport.Enabled = true;
                     lblStatus.Text = ScoreFormatter.FormatStatus(scan);
                     lblStatus.ToolTipText = lblStatus.Text;
                     LogInfo("Scanned {0} of {1} tables in {2}; score {3}; {4} finding(s); {5} item(s) not evaluated; cancelled: {6}.",
                         scan.Tables.Count, scan.RequestedTableCount, scan.Duration, scan.Score.Value, scan.Findings.Count, scan.Issues.Count, scan.WasCancelled);
+                }
+            });
+        }
+
+        /// <summary>Shows the requests for the selected descriptions. Before the first call to a provider, the user must agree to send them.</summary>
+        private void ShowPreview(bool isSending)
+        {
+            var ai = settings.Ai;
+            var key = SecretProtector.Unprotect(ai?.ProtectedKey);
+            if (ai?.GetRequestUrl() == null || string.IsNullOrWhiteSpace(ai.Model) || string.IsNullOrEmpty(key))
+            {
+                Notify(NotificationType.Warning, string.IsNullOrEmpty(ai?.ProtectedKey)
+                    ? "Set up the AI provider first: Settings, tab AI."
+                    : "The saved AI settings cannot be used by this Windows user. Enter them again: Settings, tab AI.");
+                return;
+            }
+
+            var requests = PromptBuilder.Build(resultsPanel.Fix.SelectedItems, ai, resultsPanel.Fix.LanguageCode);
+            if (requests.Count == 0) return;
+
+            var destination = ai.GetRequestUrl() + " " + ai.Model;
+            if (!isSending || destination != agreedDestination)
+            {
+                using (var form = new PreviewForm(RequestPreview.Format(requests, ai), isSending))
+                {
+                    if (form.ShowDialog(this) != DialogResult.OK) return;
+                }
+
+                agreedDestination = destination;
+            }
+
+            Generate(requests, ai, key);
+        }
+
+        /// <summary>Asks the AI provider for suggestions and shows them for review. Writes nothing to Dataverse.</summary>
+        private void Generate(IList<DescriptionRequest> requests, AiSettings ai, string key)
+        {
+            var scan = resultsPanel.Scan;
+            cancellingMessage = "Cancelling...";
+            SetBusy(true);
+            WorkAsync(new WorkAsyncInfo
+            {
+                Message = "Generating descriptions...",
+                IsCancelable = true,
+                Work = (worker, args) =>
+                {
+                    using (var client = new ChatClient(ai, key))
+                        args.Result = new DescriptionGenerator(client).Generate(requests, message => worker.ReportProgress(0, message), () => worker.CancellationPending);
+                },
+                ProgressChanged = args =>
+                {
+                    if (!isCancelling) SetWorkingMessage(args.UserState as string);
+                },
+                PostWorkCallBack = args =>
+                {
+                    SetBusy(false);
+                    if (args.Error != null)
+                    {
+                        LogError("Generating descriptions failed: {0}", args.Error);
+                        ShowErrorDialog(args.Error);
+                        return;
+                    }
+
+                    var result = (GenerationResult)args.Result;
+                    LogInfo("{0} description(s) suggested in {1} request(s); {2} error(s); cancelled: {3}.", result.Suggestions.Count, requests.Count, result.Errors.Count, result.WasCancelled);
+                    foreach (var error in result.Errors) LogWarning("{0}", error);
+
+                    // Another environment may have been connected in the meantime.
+                    if (resultsPanel.Scan != scan) return;
+
+                    resultsPanel.Fix.ShowSuggestions(result.Suggestions);
+                    Notify(result.Errors.Count > 0 || result.WasCancelled ? NotificationType.Warning : NotificationType.Success,
+                        result.Suggestions.Count + " of " + requests.Sum(r => r.Items.Count) + " descriptions suggested" + (result.WasCancelled ? " before you cancelled" : string.Empty)
+                        + ". Review them in the Fix tab. " + string.Join(" ", result.Errors.Take(3)));
                 }
             });
         }

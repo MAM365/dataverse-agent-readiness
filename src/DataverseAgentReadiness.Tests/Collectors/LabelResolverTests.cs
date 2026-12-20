@@ -1,3 +1,4 @@
+using System.Linq;
 using DataverseAgentReadiness.Collectors;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Xrm.Sdk;
@@ -33,6 +34,15 @@ namespace DataverseAgentReadiness.Tests.Collectors
 
             Assert.AreEqual("Project", result.Text);
             Assert.AreEqual(1033, result.LanguageCode);
+        }
+
+        [TestMethod]
+        public void GetAll_ReturnsEveryLanguageWithAText()
+        {
+            var label = new Label { LocalizedLabels = { new LocalizedLabel("Project", 1033), new LocalizedLabel(" ", 1031), new LocalizedLabel("Projet", 1036) } };
+
+            CollectionAssert.AreEqual(new[] { 1033, 1036 }, LabelResolver.GetAll(label).Select(t => t.LanguageCode).ToArray());
+            Assert.AreEqual(0, LabelResolver.GetAll(null).Count);
         }
 
         [TestMethod]

@@ -5,9 +5,11 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Windows.Forms;
 using DataverseAgentReadiness.Collectors;
+using DataverseAgentReadiness.Fix;
 using DataverseAgentReadiness.Model;
 using DataverseAgentReadiness.Rules;
 using DataverseAgentReadiness.Scoring;
+using DataverseAgentReadiness.Settings;
 using DataverseAgentReadiness.Tests.Fixtures;
 using DataverseAgentReadiness.Ui;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -119,6 +121,139 @@ namespace DataverseAgentReadiness.Tests.Ui
                     Assert.AreEqual(DialogResult.OK, form.DialogResult);
                 }
             });
+        }
+
+        [TestMethod]
+        public void Fix_NothingIsTickedAndExistingTextIsNeverSelectedInBulk()
+        {
+            RunInForm(new FixPanel(), panel =>
+            {
+                panel.ShowScan(CreateFixScan());
+                var grid = (DataGridView)Find(panel, "gridFix");
+                Assert.AreEqual(6, grid.Rows.Count);
+                Assert.IsTrue(grid.Rows.Cast<DataGridViewRow>().All(r => Equals(r.Cells[0].Value, false) && Equals(r.Cells[8].Value, false)));
+                Assert.IsFalse(Find(panel, "btnGenerate").Enabled);
+
+                ((Button)Find(panel, "btnSelectEmpty")).PerformClick();
+                Assert.AreEqual(4, panel.SelectedItems.Count);
+                Assert.IsTrue(panel.SelectedItems.All(i => i.State == FixState.Empty));
+
+                var blocked = grid.Rows[5];
+                Assert.AreEqual("Cannot update: managed", blocked.Cells[1].Value);
+                Assert.IsTrue(blocked.Cells[0].ReadOnly && blocked.Cells[6].ReadOnly && blocked.Cells[8].ReadOnly);
+
+                grid.Rows[4].Cells[0].Value = true;
+                Assert.AreEqual("Replaces existing text", grid.Rows[4].Cells[1].Value);
+                Assert.AreEqual(5, panel.SelectedItems.Count);
+            });
+        }
+
+        [TestMethod]
+        public void Fix_SuggestionsMustBeAcceptedOneByOneWhenTheyReplaceText()
+        {
+            RunInForm(new FixPanel(), panel =>
+            {
+                panel.ShowScan(CreateFixScan());
+                var grid = (DataGridView)Find(panel, "gridFix");
+                var items = grid.Rows.Cast<DataGridViewRow>().Select(r => (FixItem)r.Tag).ToList();
+                Assert.IsTrue(grid.Rows[0].Cells[8].ReadOnly, "Nothing to accept yet.");
+
+                panel.ShowSuggestions(items.Take(5).ToDictionary(i => i, i => "Suggested"));
+                Assert.IsTrue(panel.HasSuggestions);
+                Assert.IsFalse(items.Any(i => i.IsAccepted));
+
+                ((Button)Find(panel, "btnAcceptNew")).PerformClick();
+                Assert.AreEqual(4, items.Count(i => i.IsAccepted));
+                Assert.IsFalse(items[4].IsAccepted);
+
+                grid.Rows[4].Cells[8].Value = true;
+                Assert.IsTrue(items[4].IsAccepted);
+
+                grid.Rows[0].Cells[6].Value = " Edited ";
+                Assert.AreEqual("Edited", items[0].ProposedText);
+                Assert.IsTrue(items[0].IsAccepted);
+                grid.Rows[0].Cells[6].Value = null;
+                Assert.IsFalse(items[0].IsAccepted);
+                Assert.AreEqual(false, grid.Rows[0].Cells[8].Value);
+
+                panel.ShowSuggestions(new Dictionary<FixItem, string> { [items[1]] = "New suggestion" });
+                Assert.IsFalse(items[1].IsAccepted, "A new suggestion must be accepted again.");
+            });
+        }
+
+        [TestMethod]
+        public void Fix_ChangingTheLanguageAsksBeforeRemovingSuggestions()
+        {
+            RunInForm(new FixPanel(), panel =>
+            {
+                panel.ShowScan(CreateFixScan());
+                var language = (ComboBox)Find(panel, "cmbLanguage");
+                var grid = (DataGridView)Find(panel, "gridFix");
+                Assert.AreEqual(2, language.Items.Count);
+                Assert.AreEqual(1033, panel.LanguageCode);
+                panel.ShowSuggestions(new Dictionary<FixItem, string> { [(FixItem)grid.Rows[0].Tag] = "Suggested" });
+
+                var answer = false;
+                panel.Confirm = question => answer;
+                language.SelectedValue = 1036;
+                Assert.AreEqual(1033, panel.LanguageCode);
+                Assert.AreEqual(1033, language.SelectedValue);
+                Assert.IsTrue(panel.HasSuggestions);
+
+                answer = true;
+                language.SelectedValue = 1036;
+                Assert.AreEqual(1036, panel.LanguageCode);
+                Assert.IsFalse(panel.HasSuggestions);
+                Assert.IsFalse(grid.Rows.Cast<DataGridViewRow>().Any(r => Equals(r.Cells[1].Value, "Replaces existing text")));
+            });
+        }
+
+        [TestMethod]
+        public void Settings_NeverShowTheSavedKey()
+        {
+            RunInForm(new Panel(), panel =>
+            {
+                var saved = new AiSettings { Endpoint = "https://contoso.openai.azure.com", Model = "m", ProtectedKey = SecretProtector.Protect("my-secret-key") };
+                using (var form = new SettingsForm(new RuleSettings(), saved) { StartPosition = FormStartPosition.Manual, Left = -3000 })
+                {
+                    form.Show();
+                    Assert.AreEqual(string.Empty, Find(form, "txtKey").Text);
+                    StringAssert.Contains(Find(form, "lblKey").Text, "A key is saved");
+
+                    Find(form, "txtEndpoint").Text = "https://fabrikam.openai.azure.com";
+                    ((Button)Find(form, "btnSave")).PerformClick();
+                    Assert.IsNull(form.Rules);
+                    StringAssert.Contains(Find(form, "lblError").Text, "API key");
+                    Assert.AreEqual("AI", ((TabControl)Find(form, "tabs")).SelectedTab.Text);
+
+                    Find(form, "txtEndpoint").Text = "https://contoso.openai.azure.com";
+                    ((Button)Find(form, "btnSave")).PerformClick();
+                    Assert.AreEqual(saved.ProtectedKey, form.Ai.ProtectedKey);
+                }
+
+                using (var form = new SettingsForm(new RuleSettings(), saved) { StartPosition = FormStartPosition.Manual, Left = -3000 })
+                {
+                    form.Show();
+                    Find(form, "txtEndpoint").Text = Find(form, "txtModel").Text = string.Empty;
+                    ((Button)Find(form, "btnSave")).PerformClick();
+                    Assert.IsNotNull(form.Rules);
+                    Assert.IsNull(form.Ai);
+                }
+            });
+        }
+
+        /// <summary>Four empty descriptions, one existing and one that cannot be updated.</summary>
+        private static ScanResult CreateFixScan()
+        {
+            var table = SampleTables.Project();
+            var described = table.Columns.First(c => c.LogicalName == "mam_stat");
+            described.Description = SampleTables.Text("Stat");
+            described.Descriptions = new[] { SampleTables.Text("Stat") };
+            table.Columns.First(c => c.LogicalName == "mam_iban").IsManaged = true;
+
+            var scan = new ScanResult { Environment = new EnvironmentInfo { BaseLanguageCode = 1033, LanguageCodes = new[] { 1036, 1033 } }, Tables = { table } };
+            new RuleEngine(new RuleSettings()).Evaluate(scan);
+            return scan;
         }
 
         private static Control Find(Control parent, string name) => parent.Controls.Find(name, true).Single();
