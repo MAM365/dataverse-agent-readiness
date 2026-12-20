@@ -88,7 +88,9 @@ namespace DataverseAgentReadiness.Ui
         }
 
         /// <summary>Shows the results of a scan.</summary>
-        public void ShowScan(ScanResult result)
+        /// <param name="result">Scan.</param>
+        /// <param name="keepSuggestions">True to keep the suggestions that were not written.</param>
+        public void ShowScan(ScanResult result, bool keepSuggestions = false)
         {
             // Filling the grid selects its first row; the findings are shown once, at the end.
             scan = null;
@@ -113,7 +115,8 @@ namespace DataverseAgentReadiness.Ui
             tabEnvironment.Text = "Environment (" + environmentRows.Count + ")";
             txtSummary.Text = ScanSummaryFormatter.Format(result);
 
-            Fix.ShowScan(result);
+            if (keepSuggestions) Fix.UpdateScan(result);
+            else Fix.ShowScan(result);
             tabFix.Text = "Fix (" + Fix.ItemCount + ")";
 
             scan = result;

@@ -9,7 +9,7 @@ using DataverseAgentReadiness.Model;
 
 namespace DataverseAgentReadiness.Ui
 {
-    /// <summary>Review of the suggested descriptions: current and suggested text side by side, nothing ticked at first. Writes nothing.</summary>
+    /// <summary>Review of the suggested descriptions: current and suggested text side by side, nothing ticked at first. Writes nothing itself.</summary>
     internal sealed class FixPanel : UserControl
     {
         private const int SelectColumn = 0;
@@ -23,6 +23,8 @@ namespace DataverseAgentReadiness.Ui
         private readonly Button btnPreview = CreateButton("btnPreview", "Preview request");
         private readonly Button btnGenerate = CreateButton("btnGenerate", "Generate");
         private readonly Button btnAcceptNew = CreateButton("btnAcceptNew", "Accept all new");
+        private readonly Button btnApply = CreateButton("btnApply", "Apply accepted...");
+        private readonly Button btnPublish = CreateButton("btnPublish", "Publish again");
         private readonly Label lblCounts = new Label { Name = "lblCounts", AutoSize = true, Dock = DockStyle.Top, Padding = new Padding(3) };
         private readonly DataGridView grid;
 
@@ -51,7 +53,8 @@ namespace DataverseAgentReadiness.Ui
 
             var header = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, Padding = new Padding(2) };
             header.Controls.Add(new Label { Text = "Language:", AutoSize = true, Margin = new Padding(3, 8, 0, 3) });
-            header.Controls.AddRange(new Control[] { cmbLanguage, btnSelectEmpty, btnClear, btnPreview, btnGenerate, btnAcceptNew });
+            header.Controls.AddRange(new Control[] { cmbLanguage, btnSelectEmpty, btnClear, btnPreview, btnGenerate, btnAcceptNew, btnApply, btnPublish });
+            btnPublish.Visible = false;
             cmbLanguage.Margin = new Padding(3, 4, 3, 3);
 
             Controls.Add(grid);
@@ -64,6 +67,8 @@ namespace DataverseAgentReadiness.Ui
             btnAcceptNew.Click += (sender, e) => Change(i => i.IsAccepted |= i.State == FixState.Empty && i.ProposedText.Length > 0);
             btnPreview.Click += (sender, e) => PreviewRequested?.Invoke(this, EventArgs.Empty);
             btnGenerate.Click += (sender, e) => GenerateRequested?.Invoke(this, EventArgs.Empty);
+            btnApply.Click += (sender, e) => ApplyRequested?.Invoke(this, EventArgs.Empty);
+            btnPublish.Click += (sender, e) => PublishRequested?.Invoke(this, EventArgs.Empty);
             grid.CurrentCellDirtyStateChanged += (sender, e) =>
             {
                 if (grid.IsCurrentCellDirty && grid.CurrentCell is DataGridViewCheckBoxCell) grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
@@ -77,6 +82,18 @@ namespace DataverseAgentReadiness.Ui
 
         /// <summary>The user wants suggestions for the selected items.</summary>
         public event EventHandler GenerateRequested;
+
+        /// <summary>The user wants to write the accepted descriptions; they must still confirm.</summary>
+        public event EventHandler ApplyRequested;
+
+        /// <summary>The user wants to publish again what was saved but not published.</summary>
+        public event EventHandler PublishRequested;
+
+        /// <summary>True to offer to publish again.</summary>
+        public bool CanPublish
+        {
+            set => btnPublish.Visible = value;
+        }
 
         /// <summary>Asks a yes/no question; replaced in tests.</summary>
         public Func<string, bool> Confirm { get; set; } = question => MessageBox.Show(question, Plugin.PluginName, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
@@ -92,6 +109,13 @@ namespace DataverseAgentReadiness.Ui
                 grid.EndEdit();
                 return items.Where(i => i.IsSelected).ToList();
             }
+        }
+
+        /// <summary>Returns the accepted descriptions that would change something.</summary>
+        public IList<DescriptionChange> GetAcceptedChanges()
+        {
+            grid.EndEdit();
+            return items.Where(CanApply).Select(i => new DescriptionChange(i, languageCode)).ToList();
         }
 
         /// <summary>Number of descriptions listed.</summary>
@@ -124,6 +148,24 @@ namespace DataverseAgentReadiness.Ui
             isFilling = false;
             Enabled = true;
             ShowItems(FixItemBuilder.Build(result, languageCode));
+        }
+
+        /// <summary>Lists the descriptions again after some were written. The other suggestions stay, but must be accepted again.</summary>
+        public void UpdateScan(ScanResult result)
+        {
+            var previous = items;
+            scan = result;
+            var updated = FixItemBuilder.Build(result, languageCode);
+            foreach (var item in updated)
+            {
+                var old = previous.FirstOrDefault(i => i.Table.LogicalName == item.Table.LogicalName && i.Column?.LogicalName == item.Column?.LogicalName);
+                if (old == null || old.CurrentText != item.CurrentText || item.State == FixState.CannotUpdate) continue;
+
+                item.ProposedText = old.ProposedText;
+                item.IsSelected = old.IsSelected;
+            }
+
+            ShowItems(updated);
         }
 
         /// <summary>Shows new suggestions. They replace the previous ones and must be accepted again.</summary>
@@ -232,9 +274,15 @@ namespace DataverseAgentReadiness.Ui
                 + " | Selected: " + items.Count(i => i.IsSelected)
                 + " | Suggested: " + items.Count(i => i.ProposedText.Length > 0)
                 + " | Accepted: " + items.Count(i => i.IsAccepted)
-                + ". This version writes nothing to Dataverse.";
+                + ". Nothing is written before you confirm.";
             btnPreview.Enabled = btnGenerate.Enabled = items.Any(i => i.IsSelected);
+            btnApply.Enabled = items.Any(CanApply);
             btnAcceptNew.Enabled = items.Any(i => i.State == FixState.Empty && i.ProposedText.Length > 0);
+        }
+
+        private static bool CanApply(FixItem item)
+        {
+            return item.IsAccepted && item.State != FixState.CannotUpdate && item.ProposedText.Length > 0 && item.ProposedText != item.CurrentText;
         }
 
         private static string FormatState(FixItem item)

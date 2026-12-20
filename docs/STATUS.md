@@ -11,7 +11,7 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M3 Scoring and UI grids | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M4 Knowledge collector, K01-K03 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M5 Exports and settings | Done, pushed, checked in XrmToolBox, GitHub Actions green |
-| M6 AI descriptions, review and apply | Step 1 (generate and review) done, checked in XrmToolBox with Gemini. Committed locally, not pushed yet. Step 2 (apply and publish) not started |
+| M6 AI descriptions, review and apply | Step 1 (generate and review) done, pushed, checked in XrmToolBox with Gemini. Step 2 (apply and publish) coded, not pushed: waiting for the live test on one column |
 | M7 Packaging, README, docs | Not started |
 
 ## Done in M2
@@ -56,8 +56,15 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 - Release build: 0 warnings. Tests: 347 passed. Azure OpenAI and OpenAI were called with a fake key only.
 - Live test passed on 2026-12-20 with Gemini (`gemini-helium`) on Agent Readiness Samples: the preview showed metadata only, 6 of 6 suggestions on `mam_prj1`, none accepted, nothing written to Dataverse.
 
+## Done in M6, step 2
+- **Apply accepted**, confirmation, backup file, result and **Publish again** (`Fix` folder). `DescriptionWriter` is the only class that writes to Dataverse.
+- Decisions by the owner: one `PublishXmlRequest` per changed table; the backup opens in the Documents folder and its name has only the date. `.gitignore` already covers it (`AgentReadiness_*.csv`).
+- After each update, every property of the definition is compared with the one read before. Only the description and the modification date may differ.
+- The **Default** solution is not offered as a target.
+- Release build: 0 warnings. Tests: 361 passed, with a simulated Dataverse. Nothing has been written to a real environment yet.
+
 ## Left in M6
-1. Step 2: apply and publish, after the owner approves its plan.
+1. Live test on one empty column of `mam_prj1` only, then stop. Check that only its description changed, and what was added to the solution. Then the other columns, then the existing description on `mam_servicecontract`.
 2. Azure OpenAI and OpenAI are not tested with a real key.
 
 ## Reference numbers
@@ -88,7 +95,6 @@ Also checked: the HTML, CSV and JSON exports, the validation and **Restore defau
 
 ## Open points
 **Later**
-- M6, step 2: verify on the test environment that only the description changes (retrieve, then update).
 - Later: `bot.template` seems to tell the experience (`default-...` seen on a classic agent, `cliagent-...` for new ones according to a blog post). The values are not documented; check them before using them for K02 and K03.
 - M7: rewrite the `.nuspec` description, which announces features that do not exist yet (fixes), to match what is released.
 - M7: use full URLs in the README for `docs/rules.md` and `LICENSE`; relative links may not work on the NuGet page.

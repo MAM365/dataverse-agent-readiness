@@ -15,11 +15,14 @@ It scans table, column and choice metadata, Quick Find views, the Dataverse sear
 5. Click **Export** to save the result as HTML, CSV or JSON.
 
 ### AI descriptions
-Optional. The tool can suggest descriptions for tables and columns that have none, or a weak one. **This version only suggests: it writes nothing to Dataverse.**
+Optional. The tool can suggest descriptions for tables and columns that have none, or a weak one, then write the ones you accept. **Nothing is written before you confirm.**
 1. In **Settings**, tab **AI**, choose Azure OpenAI, OpenAI, or **OpenAI-compatible (custom base URL)**, and enter your own deployment or model name and API key. For Google Gemini, choose the last one and click **Use the Google Gemini address**. The model must support structured outputs.
 2. After a scan, open the **Fix** tab and tick the descriptions you want, or click **Select all empty**.
 3. Click **Generate**. Before the first call, a window shows exactly what is sent. Your provider may charge you for the calls.
 4. Compare the current and suggested texts, edit them if needed, and tick **Accept** for the ones you want.
+5. Click **Apply accepted**. A window shows the environment, every old and new text, and the tables to publish. Choose the unmanaged solution that receives the changes, save the old texts to a file if you may need them, then click **Write and publish**.
+
+Only the description changes, in the language you chose. An item is skipped if its description changed since the scan. **Publishing a table also publishes the pending changes of other people on it**, and can interfere with normal operation: in production, choose a quiet time. There is no automatic undo. Try it on a test environment first.
 
 Managed or non-customizable tables and columns are listed but cannot be updated.
 
@@ -44,13 +47,10 @@ Documentation and source: https://github.com/MAM365/dataverse-agent-readiness#re
 - Number of potentially sensitive columns exposed to search, and in Quick Find on tables that are not indexed.
 - HTML, CSV and JSON reports.
 - Settings for the thresholds and word lists.
-- AI suggestions for table and column descriptions, with your own key for Azure OpenAI, OpenAI or an OpenAI-compatible provider such as Google Gemini, reviewed side by side.
-
-**Planned for v1.0**
-- Writing the suggestions you accept, into an unmanaged solution you choose.
+- AI suggestions for table and column descriptions, with your own key for Azure OpenAI, OpenAI or an OpenAI-compatible provider such as Google Gemini, reviewed side by side, and written to an unmanaged solution you choose.
 
 ## Privacy
-The current version only reads metadata and the configuration of agent knowledge sources. It writes nothing to Dataverse and reads no business records. No telemetry.
+The tool reads metadata and the configuration of agent knowledge sources. It reads no business records. It writes only the descriptions you accept and confirm. No telemetry.
 
 **AI descriptions** are off until you set up a provider. When you click **Send** or **Generate**, the tool sends names, types, lookup targets, choice labels and existing descriptions of the tables and columns concerned. It never sends record data, the name or address of the environment, agent names or user names. Your API key is encrypted for your Windows user and is never shown, exported or logged.
 
@@ -60,7 +60,7 @@ The provider processes what is sent under its own terms. [Azure OpenAI](https://
 
 With a custom base URL, what is sent goes to the address you enter: use only a provider you trust, and read its terms.
 
-Reports are saved only where you choose. They contain the address of your environment, the names and descriptions of your tables and columns, and the names of your agents. Check them before sharing.
+Reports and backups of descriptions are saved only where you choose. They contain the address of your environment, the names and descriptions of your tables and columns, and the names of your agents. Check them before sharing.
 
 ## Build from source
 Requirements: Windows and the .NET SDK (8 or later). Visual Studio is not required, because the .NET Framework 4.8 reference assemblies come from NuGet.

@@ -63,6 +63,9 @@ namespace DataverseAgentReadiness.Ui
         /// <summary>Unique names of the ticked solutions.</summary>
         public IList<string> TickedSolutions => lstSolutions.CheckedItems.Cast<SolutionInfo>().Select(s => s.UniqueName).ToList();
 
+        /// <summary>Solutions and tables of the environment.</summary>
+        public ScopeData Scope { get; private set; } = new ScopeData();
+
         /// <summary>Number of table components of the ticked solutions that match no existing table.</summary>
         public int MissingTableCount => selection.MissingTableCount;
 
@@ -72,6 +75,7 @@ namespace DataverseAgentReadiness.Ui
         /// <summary>Shows the solutions of an environment; none is ticked.</summary>
         public void SetScope(ScopeData scope)
         {
+            Scope = scope;
             selection = new TableSelection(scope) { IncludeManaged = chkManagedTables.Checked, SearchText = txtSearch.Text };
             lstSolutions.Items.Clear();
             foreach (var solution in scope.Solutions)

@@ -8,6 +8,7 @@ using DataverseAgentReadiness.Ai;
 using DataverseAgentReadiness.Collectors;
 using DataverseAgentReadiness.Collectors.Dataverse;
 using DataverseAgentReadiness.Export;
+using DataverseAgentReadiness.Fix;
 using DataverseAgentReadiness.Model;
 using DataverseAgentReadiness.Rules;
 using DataverseAgentReadiness.Scoring;
@@ -37,6 +38,9 @@ namespace DataverseAgentReadiness
         // Provider and model whose requests the user has already seen in this session.
         private string agreedDestination;
 
+        // Descriptions saved in the connected environment whose table could not be published.
+        private IList<ApplyResult> notPublished = new List<ApplyResult>();
+
         /// <summary>Creates the control.</summary>
         public MainControl()
         {
@@ -47,11 +51,16 @@ namespace DataverseAgentReadiness
             scopePanel.IncludeSystemColumns = settings.IncludeSystemColumns;
             Load += OnLoad;
             resultsPanel.Fix.PreviewRequested += (sender, e) => ShowPreview(false);
+            resultsPanel.Fix.ApplyRequested += (sender, e) => ConfirmApply();
+            resultsPanel.Fix.PublishRequested += (sender, e) => PublishAgain();
             resultsPanel.Fix.GenerateRequested += (sender, e) => ShowPreview(true);
 
             foreach (ReportFormat format in Enum.GetValues(typeof(ReportFormat)))
                 tsbExport.DropDownItems.Add(new ToolStripMenuItem(format.ToString().ToUpperInvariant(), null, OnExportClick) { Name = "tsmExport" + format, Tag = format });
         }
+
+        /// <summary>Shows a window and waits for the answer; replaced in tests.</summary>
+        internal Func<Form, DialogResult> ShowWindow { get; set; } = form => form.ShowDialog();
 
         private void OnCloseClick(object sender, EventArgs e)
         {
@@ -201,6 +210,7 @@ namespace DataverseAgentReadiness
         /// <summary>Another environment was connected: its solutions and results must not be mixed with the previous ones.</summary>
         public override void UpdateConnection(IOrganizationService newService, ConnectionDetail detail, string actionName, object parameter)
         {
+            SetNotPublished(new List<ApplyResult>());
             scopePanel.SetScope(new ScopeData());
             resultsPanel.ShowMessage(StartMessage);
             lblStatus.Text = "No scan yet";
@@ -386,6 +396,140 @@ namespace DataverseAgentReadiness
                         + ". Review them in the Fix tab. " + string.Join(" ", result.Errors.Take(3)));
                 }
             });
+        }
+
+        /// <summary>Shows what would be written. Nothing is written unless the user confirms.</summary>
+        private void ConfirmApply()
+        {
+            var scan = resultsPanel.Scan;
+            var changes = resultsPanel.Fix.GetAcceptedChanges();
+            if (scan == null || changes.Count == 0) return;
+
+            // The connection the user confirms is the one that is written to.
+            var service = Service;
+            string solution;
+            using (var form = new ApplyForm(
+                scan.Environment.OrganizationName + " - " + scan.Environment.Url, changes, scopePanel.Scope, scopePanel.TickedSolutions, owner => SaveBackup(owner, changes)))
+            {
+                if (ShowWindow(form) != DialogResult.OK || form.SolutionUniqueName == null || resultsPanel.Scan != scan) return;
+
+                solution = form.SolutionUniqueName;
+            }
+
+            Write(scan, service, "Updating descriptions...", (writer, report, isCancelled) => writer.Apply(changes, solution, report, isCancelled));
+        }
+
+        private void PublishAgain()
+        {
+            var results = notPublished;
+            var tables = string.Join(", ", results.Select(r => r.Change.TableName).Distinct());
+            if (results.Count == 0 || !resultsPanel.Fix.Confirm("Publish " + tables + "? This also publishes the pending changes of other people on these tables.")) return;
+
+            Write(resultsPanel.Scan, Service, "Publishing...", (writer, report, isCancelled) => writer.PublishAgain(results, report));
+        }
+
+        /// <summary>Writes or publishes, then reads the changed tables again to show the new scores.</summary>
+        private void Write(ScanResult scan, IOrganizationService service, string message, Func<DescriptionWriter, Action<string>, Func<bool>, IList<ApplyResult>> write)
+        {
+            var oldScores = ApplyFormatter.GetScores(scan);
+            IList<ApplyResult> results = new List<ApplyResult>();
+            string scanError = null;
+
+            cancellingMessage = "Cancelling after the current description...";
+            SetBusy(true);
+            WorkAsync(new WorkAsyncInfo
+            {
+                Message = message,
+                IsCancelable = true,
+                Work = (worker, args) =>
+                {
+                    results = write(new DescriptionWriter(service), text => worker.ReportProgress(0, text), () => worker.CancellationPending);
+                    var changedTables = results.Where(r => r.Status == ApplyStatus.Updated).Select(r => r.Change.TableId).Distinct().ToList();
+                    if (changedTables.Count == 0) return;
+
+                    try
+                    {
+                        args.Result = ScanUpdater.Update(scan, changedTables, new DataverseMetadataCollector(service));
+                    }
+                    catch (Exception ex)
+                    {
+                        // The descriptions are written: their results matter more than the new scores.
+                        scanError = ex.Message;
+                    }
+                },
+                ProgressChanged = args =>
+                {
+                    if (!isCancelling) SetWorkingMessage(args.UserState as string);
+                },
+                PostWorkCallBack = args =>
+                {
+                    SetBusy(false);
+                    if (args.Error != null)
+                    {
+                        LogError("Writing the descriptions failed: {0}", args.Error.GetType().Name);
+                        ShowErrorDialog(args.Error);
+                        return;
+                    }
+
+                    LogInfo("Descriptions: {0}", ApplyFormatter.FormatStatuses(results));
+                    foreach (var result in results.Where(r => r.Message != null)) LogWarning("{0}: {1}", result.Change, result.Message);
+
+                    // Another environment may have been connected in the meantime: show the results, but keep its own data.
+                    var updated = (ScanResult)args.Result;
+                    if (resultsPanel.Scan == scan)
+                    {
+                        var publishedTables = results.Where(r => r.Status == ApplyStatus.Updated).Select(r => r.Change.TableName).ToList();
+                        var stillWaiting = results.Where(r => r.Status == ApplyStatus.NotPublished).ToList();
+                        SetNotPublished(notPublished.Where(r => !publishedTables.Contains(r.Change.TableName) && !stillWaiting.Any(w => w.Change == r.Change)).Concat(stillWaiting).ToList());
+                        if (updated != null)
+                        {
+                            resultsPanel.ShowScan(updated, true);
+                            lblStatus.Text = ScoreFormatter.FormatStatus(updated);
+                            lblStatus.ToolTipText = lblStatus.Text;
+                        }
+                    }
+
+                    using (var form = new ApplyResultForm(ApplyFormatter.FormatResults(results, oldScores, updated, scanError))) ShowWindow(form);
+                }
+            });
+        }
+
+        private void SetNotPublished(IList<ApplyResult> results)
+        {
+            notPublished = results;
+            resultsPanel.Fix.CanPublish = results.Count > 0;
+        }
+
+        /// <summary>Opens in the Documents folder, like the reports: the file holds descriptions of the environment.</summary>
+        internal static SaveFileDialog CreateBackupDialog()
+        {
+            return new SaveFileDialog
+            {
+                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                FileName = BackupFile.GetName(DateTime.Now),
+                DefaultExt = "csv",
+                Filter = "CSV file|*.csv"
+            };
+        }
+
+        private string SaveBackup(IWin32Window owner, IList<DescriptionChange> changes)
+        {
+            using (var dialog = CreateBackupDialog())
+            {
+                if (dialog.ShowDialog(owner) != DialogResult.OK) return null;
+
+                try
+                {
+                    BackupFile.Write(dialog.FileName, changes);
+                    LogInfo("Old and new descriptions saved to a file.");
+                    return "Saved: " + Path.GetFileName(dialog.FileName);
+                }
+                catch (Exception ex)
+                {
+                    LogError("Saving the old and new descriptions failed: {0}", ex.GetType().Name);
+                    return "Not saved: " + ex.Message;
+                }
+            }
         }
     }
 }

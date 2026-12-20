@@ -49,7 +49,7 @@ namespace DataverseAgentReadiness.Fix
             return descriptions.FirstOrDefault(d => d.LanguageCode == languageCode && !d.IsEmpty)?.Text ?? string.Empty;
         }
 
-        private static string GetBlockedReason(bool isManaged, bool isCustomizable)
+        internal static string GetBlockedReason(bool isManaged, bool isCustomizable)
         {
             return isManaged ? "managed" : isCustomizable ? null : "not customizable";
         }

@@ -39,7 +39,7 @@ namespace DataverseAgentReadiness.Export
 
         private static string Format(int? count) => count?.ToString(CultureInfo.InvariantCulture);
 
-        private static void AppendRow(StringBuilder text, IEnumerable<string> values) => text.Append(string.Join(",", values.Select(Escape))).Append("\r\n");
+        internal static void AppendRow(StringBuilder text, IEnumerable<string> values) => text.Append(string.Join(",", values.Select(Escape))).Append("\r\n");
 
         private static string Escape(string value)
         {
