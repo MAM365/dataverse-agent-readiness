@@ -8,7 +8,7 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M0 Solution skeleton | Done, pushed |
 | M1 Model and collectors | Done, pushed |
 | M2 Rule engine, T01-T09 and C01-C06 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
-| M3 Scoring and UI grids | Coded and committed locally. Not pushed: waiting for the check in XrmToolBox |
+| M3 Scoring and UI grids | Done, checked in XrmToolBox. Committed locally, not pushed yet |
 | M4 Knowledge collector, K01-K03 | Not started |
 | M5 Exports and settings | Not started |
 | M6 AI descriptions, review and apply | Not started |
@@ -31,17 +31,15 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 - Release build: 0 warnings. Tests: 242 passed.
 
 ## Left in M3
-1. Check in XrmToolBox: reference numbers below, plus the expected scores: `mam_prj1` 18, `mam_servicecontract` 74 (capped), environment 43. Sensitive columns: 11 on the Default Solution, 1 on Agent Readiness Samples.
-2. On the Default Solution, check that `agentfeeditem` and the four `datalake...` tables show "Not scored". They have Microsoft columns with an unusual prefix (e.g. `group_type`). If Dataverse reports these columns as unmanaged, they are classified as Customer: the tables score 100 and the environment rises well above 43. The exported scan does not tell.
-3. Push once the owner confirms, then check GitHub Actions.
+Push to `origin/main`, then check GitHub Actions.
 
 ## Reference numbers
-Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings. Use them to detect regressions.
+Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
 
 | Scope | Expected result |
 |---|---|
-| Default Solution (740 tables) | Customer 2, Managed 0, Microsoft 738. 40 findings: C01 5, C02 1, C03 4, C04 2, C05 2, C06 11, T01 1, T03 1, T05 2, T07 11. `account` has 3 C06 findings; `aaduser`, `workqueue` and `workflowmetadata` have none |
-| Agent Readiness Samples | 21 findings: 16 on `mam_prj1` (including C06 on `mam_iban`) and 5 on `mam_servicecontract` |
+| Default Solution (740 tables) | Customer 2, Managed 0, Microsoft 738. 40 findings: C01 5, C02 1, C03 4, C04 2, C05 2, C06 11, T01 1, T03 1, T05 2, T07 11. `account` has 3 C06 findings; `aaduser`, `workqueue` and `workflowmetadata` have none. Environment score 43, Not ready. Sensitive columns 11. `agentfeeditem` is not scored |
+| Agent Readiness Samples | 21 findings: 16 on `mam_prj1` (including C06 on `mam_iban`) and 5 on `mam_servicecontract`. `mam_prj1` 18, `mam_servicecontract` 74 (capped: not indexed), environment 43, Not ready. Sensitive columns 1 |
 
 ## Open points
 **M3**
