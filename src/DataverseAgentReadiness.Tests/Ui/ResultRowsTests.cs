@@ -68,6 +68,16 @@ namespace DataverseAgentReadiness.Tests.Ui
             Assert.AreEqual("Environment score: 18 / 100 - Not ready (partial: scan cancelled)", ScoreFormatter.FormatEnvironment(scan));
         }
 
+        [TestMethod]
+        public void FormatTable_ShowsTheReasonOfTheCap()
+        {
+            var table = new TableInfo { LogicalName = "mam_contract", Score = new TableScore { Value = 74, Band = ScoreBand.PartiallyReady, Cap = ScoreCap.NotIndexed } };
+            StringAssert.EndsWith(ScoreFormatter.FormatTable(table), ". Capped: table not indexed by Dataverse search");
+
+            table.Score.Cap = ScoreCap.SensitiveColumns;
+            StringAssert.EndsWith(ScoreFormatter.FormatTable(table), ". Capped: sensitive columns exposed to search");
+        }
+
         private static ScanResult Scan(SearchStatusInfo search, params TableInfo[] tables)
         {
             var scan = new ScanResult { SearchStatus = search, Tables = tables.ToList() };

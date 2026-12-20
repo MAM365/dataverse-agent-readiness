@@ -21,6 +21,12 @@ namespace DataverseAgentReadiness.Scoring
         /// <summary>Highest score of a table with a C06 finding.</summary>
         public const int SensitiveCap = 60;
 
+        /// <summary>
+        /// Highest score of a table that Dataverse search does not index: just below "Agent ready", because Copilot Studio needs Dataverse search
+        /// to use a table as knowledge (https://learn.microsoft.com/microsoft-copilot-studio/knowledge-add-dataverse).
+        /// </summary>
+        public const int NotIndexedCap = AgentReadyFrom - 1;
+
         private const int PartiallyReadyFrom = 50;
         private const int AgentReadyFrom = 75;
 
@@ -90,14 +96,27 @@ namespace DataverseAgentReadiness.Scoring
             score.SearchReadiness = GetSearchReadiness(table, context, checks);
             score.Value = Combine(score);
 
-            if (score.SensitiveColumnCount > 0 && score.Value > SensitiveCap)
-            {
-                score.Value = SensitiveCap;
-                score.IsCapped = true;
-            }
+            // The lowest cap comes last, so it wins when both apply.
+            if (IsMissingFromIndex(table, context, checks)) ApplyCap(score, NotIndexedCap, ScoreCap.NotIndexed);
+            if (score.SensitiveColumnCount > 0) ApplyCap(score, SensitiveCap, ScoreCap.SensitiveColumns);
 
             score.Band = GetBand(score.Value);
             return score;
+        }
+
+        private static void ApplyCap(TableScore score, int maximum, ScoreCap reason)
+        {
+            if (!(score.Value > maximum)) return;
+
+            score.Value = maximum;
+            score.Cap = reason;
+        }
+
+        /// <summary>True when search is provisioned and T05 fails, or would fail if the table could be indexed (T06).</summary>
+        private bool IsMissingFromIndex(TableInfo table, RuleContext context, Checks checks)
+        {
+            return IsEvaluated("T05", table, context, checks)
+                && (table.CanEnableSyncToExternalSearchIndex == false || checks.HasFinding("T05", table));
         }
 
         private static int? Combine(TableScore score)

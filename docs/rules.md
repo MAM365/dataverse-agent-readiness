@@ -67,7 +67,9 @@ Each table gets up to four sub-scores from 0 to 100, then a weighted average. Th
 | Search readiness | 20 | Share of T04, T05, T07 and T08 passing; 0 when T09 fails |
 
 - **Bands:** 0-49 Not ready, 50-74 Partially ready, 75-100 Agent ready.
-- **Cap:** a table with a C06 finding scores 60 at most.
+- **Sensitive columns cap:** a table with a C06 finding scores 60 at most.
+- **Search cap:** a table that Dataverse search does not index (T05 fails, or T06 applies) scores 74 at most when search is provisioned. It cannot be "Agent ready", because [Copilot Studio Dataverse knowledge requires Dataverse search](https://learn.microsoft.com/microsoft-copilot-studio/knowledge-add-dataverse).
+- If both caps apply, the lowest wins. The line above the findings shows the reason.
 - **Not evaluated:** a check that could not run, or that does not apply to the table, is left out. The weights of the remaining sub-scores are rescaled.
 - **Never indexable:** a table reported by T06 fails T05 in the score.
 - **Microsoft tables:** scored only when they have in-scope columns, with the rules that apply to them. The others show "Not scored".

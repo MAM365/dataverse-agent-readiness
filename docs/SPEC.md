@@ -38,7 +38,7 @@ Give makers, functional consultants and architects a **score per table and per e
 
 ### 4.1 In scope v1.0
 1. Connect via the standard XrmToolBox connection.
-2. Select scope: one or more solutions, or a manual table selection. Default: unmanaged solutions' custom tables.
+2. Select scope: one or more solutions, or a manual table selection. Default: every table of the ticked solutions, including Microsoft tables, so that sensitive columns on tables such as `account` are not missed.
 3. Scan table, column and choice metadata, Quick Find view, Dataverse search status, and Copilot knowledge configuration (when the tables exist).
 4. Compute scores (table, solution, environment) and list findings with severity and remediation text.
 5. Export report: self-contained HTML, CSV and JSON.
@@ -152,6 +152,8 @@ Per table, each sub-score is 0-100, then weighted:
 **Microsoft tables.** A Microsoft table is scored only when it has in-scope columns, and only with the rules that apply to it. The others show "Not scored"; their findings stay visible.
 
 Governance cap: if any C06 finding exists, the table score is capped at 60 and flagged with a shield icon, whatever the other sub-scores.
+
+Search cap: if Dataverse search is provisioned but does not index the table (T05 fails, or T06 applies), the table score is capped at 74, so the table cannot be "Agent ready": Copilot Studio Dataverse knowledge requires Dataverse search ([Learn](https://learn.microsoft.com/microsoft-copilot-studio/knowledge-add-dataverse)). If both caps apply, the lowest wins. The table detail shows the reason of the cap.
 
 **Sensitive column counter.** "Potentially sensitive columns exposed to search: N" counts the C06 findings on all tables, scored or not. It does not change the score. It is shown above the grids and in the status bar, and included in every export.
 

@@ -1,7 +1,6 @@
 using System;
 using System.Globalization;
 using DataverseAgentReadiness.Model;
-using DataverseAgentReadiness.Scoring;
 
 namespace DataverseAgentReadiness.Ui
 {
@@ -56,7 +55,17 @@ namespace DataverseAgentReadiness.Ui
                 + ", naming " + FormatPart(score.Naming)
                 + ", search readiness " + FormatPart(score.SearchReadiness)
                 + ", knowledge " + FormatPart(score.Knowledge)
-                + (score.IsCapped ? ". Capped at " + ScoreCalculator.SensitiveCap + ": sensitive columns are exposed to search" : string.Empty);
+                + FormatCap(score.Cap);
+        }
+
+        private static string FormatCap(ScoreCap cap)
+        {
+            switch (cap)
+            {
+                case ScoreCap.NotIndexed: return ". Capped: table not indexed by Dataverse search";
+                case ScoreCap.SensitiveColumns: return ". Capped: sensitive columns exposed to search";
+                default: return string.Empty;
+            }
         }
 
         private static string FormatPart(double? value)

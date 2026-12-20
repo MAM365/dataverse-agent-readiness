@@ -13,6 +13,17 @@ namespace DataverseAgentReadiness.Model
         AgentReady
     }
 
+    /// <summary>Reason why a score was lowered.</summary>
+    public enum ScoreCap
+    {
+        /// <summary>The score was not lowered.</summary>
+        None = 0,
+        /// <summary>Dataverse search is provisioned but does not index the table.</summary>
+        NotIndexed,
+        /// <summary>Potentially sensitive columns are exposed to search (C06).</summary>
+        SensitiveColumns
+    }
+
     /// <summary>Score of one table. Sub-scores go from 0 to 100; null means "left out of the score".</summary>
     public sealed class TableScore
     {
@@ -43,8 +54,8 @@ namespace DataverseAgentReadiness.Model
         /// <summary>Number of potentially sensitive columns exposed to search (C06), also counted when the table is not scored.</summary>
         public int SensitiveColumnCount { get; set; }
 
-        /// <summary>True when C06 findings lowered the score to the cap.</summary>
-        public bool IsCapped { get; set; }
+        /// <summary>Why the score was lowered to a cap; <see cref="ScoreCap.None"/> when it was not.</summary>
+        public ScoreCap Cap { get; set; }
     }
 
     /// <summary>Score of the whole scan.</summary>

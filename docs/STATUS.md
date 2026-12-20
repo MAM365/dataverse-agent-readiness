@@ -24,15 +24,15 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 
 ## Done in M3
 - `ScoreCalculator`: table and environment scores, cap, bands. Pure, like the rules.
-- Decisions by the owner: search readiness is 0 when T09 fails; a Microsoft table is scored only when it has in-scope columns; the counter of sensitive columns covers all tables and does not change the score.
+- Decisions by the owner: search readiness is 0 when T09 fails; a Microsoft table is scored only when it has in-scope columns; the counter of sensitive columns covers all tables and does not change the score; a table not indexed by Dataverse search scores 74 at most; every table of the ticked solutions is ticked by default.
 - Scope panel (solutions, table tree with search, two options), Tables and Findings grids, Environment and Details tabs, status bar.
 - **Load solutions** now reads the tables of every solution at once, so ticking a solution needs no server call.
 - "Include managed tables" covers tables of origin Managed only. Microsoft tables stay, although Dataverse reports many of them as managed.
-- Release build: 0 warnings. Tests: 235 passed.
+- Release build: 0 warnings. Tests: 241 passed.
 
 ## Left in M3
-1. Check in XrmToolBox: reference numbers below, plus the expected scores: `mam_prj1` 18, `mam_servicecontract` 75, environment 43. Sensitive columns: 11 on the Default Solution, 1 on Agent Readiness Samples.
-2. On the Default Solution, check that `agentfeeditem` and the four `datalake...` tables show "Not scored". They have Microsoft columns with an unusual prefix (e.g. `group_type`). If Dataverse reports these columns as unmanaged, they are classified as Customer: the tables score 100 and the environment 68. The exported scan does not tell.
+1. Check in XrmToolBox: reference numbers below, plus the expected scores: `mam_prj1` 18, `mam_servicecontract` 74 (capped), environment 43. Sensitive columns: 11 on the Default Solution, 1 on Agent Readiness Samples.
+2. On the Default Solution, check that `agentfeeditem` and the four `datalake...` tables show "Not scored". They have Microsoft columns with an unusual prefix (e.g. `group_type`). If Dataverse reports these columns as unmanaged, they are classified as Customer: the tables score 100 and the environment rises well above 43. The exported scan does not tell.
 3. Push once the owner confirms, then check GitHub Actions.
 
 ## Reference numbers
@@ -45,7 +45,7 @@ Checked in XrmToolBox on the test environment on 2026-12-20, with the default se
 
 ## Open points
 **M3**
-- Ask the owner: the spec (4.1) ticks only custom tables by default; the tool ticks every table of the ticked solutions, as in M2.
+- Ask the owner: when search is not provisioned (T09), the 74 cap does not apply, so a perfect table scores 76, "Agent ready".
 - When the repository becomes public, the icon URL in the `.nuspec` starts to resolve. Remind the owner.
 
 **Later**

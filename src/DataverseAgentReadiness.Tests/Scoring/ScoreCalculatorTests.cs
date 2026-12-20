@@ -105,9 +105,59 @@ namespace DataverseAgentReadiness.Tests.Scoring
             var score = Score(table);
 
             Assert.AreEqual(60, score.Value);
-            Assert.IsTrue(score.IsCapped);
+            Assert.AreEqual(ScoreCap.SensitiveColumns, score.Cap);
             Assert.AreEqual(ScoreBand.PartiallyReady, score.Band);
             Assert.AreEqual(1, score.SensitiveColumnCount);
+        }
+
+        [TestMethod]
+        public void TableMissingFromTheIndex_IsCappedAt74()
+        {
+            var score = Score(GoodTable(), SampleTables.SearchStatus); // 94 before the cap.
+
+            Assert.AreEqual(74, score.Value);
+            Assert.AreEqual(ScoreCap.NotIndexed, score.Cap);
+            Assert.AreEqual(ScoreBand.PartiallyReady, score.Band);
+        }
+
+        [TestMethod]
+        public void BothCaps_TheLowestWins()
+        {
+            var table = GoodTable();
+            table.QuickFind.FindColumns.Add("mam_iban");
+            table.Columns.Add(Described("mam_iban", "Bank Account", ColumnKind.Text));
+
+            var score = Score(table, SampleTables.SearchStatus);
+
+            Assert.AreEqual(60, score.Value);
+            Assert.AreEqual(ScoreCap.SensitiveColumns, score.Cap);
+        }
+
+        [TestMethod]
+        public void TableThatCannotBeIndexed_IsCappedAt74()
+        {
+            var table = GoodTable();
+            table.CanEnableSyncToExternalSearchIndex = false;
+
+            Assert.AreEqual(74, Score(table, SampleTables.SearchStatus).Value);
+        }
+
+        [TestMethod]
+        public void TableMissingFromTheIndex_DoesNotRaiseALowScore()
+        {
+            var score = Score(SampleTables.Project(), SampleTables.SearchStatus);
+
+            Assert.AreEqual(18, score.Value);
+            Assert.AreEqual(ScoreCap.None, score.Cap);
+        }
+
+        [TestMethod]
+        public void SearchStatusUnknown_DoesNotCapTheScore()
+        {
+            var score = ScoreWithoutSearchStatus(GoodTable());
+
+            Assert.AreEqual(100, score.Value);
+            Assert.AreEqual(ScoreCap.None, score.Cap);
         }
 
         [TestMethod]
@@ -119,7 +169,7 @@ namespace DataverseAgentReadiness.Tests.Scoring
             var score = Score(table, SampleTables.SearchStatus);
 
             Assert.AreEqual(18, score.Value);
-            Assert.IsFalse(score.IsCapped);
+            Assert.AreEqual(ScoreCap.None, score.Cap);
         }
 
         [TestMethod]
@@ -150,7 +200,7 @@ namespace DataverseAgentReadiness.Tests.Scoring
             Assert.AreEqual(100, score.Naming);
             Assert.AreEqual(100, score.SearchReadiness);
             Assert.AreEqual(60, score.Value);
-            Assert.IsTrue(score.IsCapped);
+            Assert.AreEqual(ScoreCap.SensitiveColumns, score.Cap);
         }
 
         [TestMethod]
