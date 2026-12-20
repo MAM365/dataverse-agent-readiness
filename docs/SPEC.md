@@ -178,7 +178,7 @@ Scope: descriptions of tables and columns reported by T01, T02, C01, C02 or C04.
 5. Chat Completions API with a strict JSON schema, through `HttpClient`, without redirection. The key is sent in the `api-key` header to Azure OpenAI, and as `Authorization: Bearer` to the others. A compatible provider gets only `model`, `messages`, `max_completion_tokens` and `response_format`; it must support all four. An unusable or incomplete answer is asked again once, then reported. A failed table does not stop the others; a refused key does. Descriptions: 1-2 sentences, at most 250 characters (longer ones are marked), business language, no invented business rules.
 6. Review: current and suggested text side by side, suggestion editable, **Accept** tick box off by default. **Accept all new** never accepts a suggestion that replaces a text.
 7. **Apply accepted** opens a confirmation: environment, counts, old and new texts, tables to publish, and the target **unmanaged solution**. The Default solution is not offered; the scanned solution is proposed when it is the only unmanaged one. Tables that are not in the solution are named. **Cancel** is the default button. The user can save the old and new texts to `AgentReadiness_backup_<date>.csv`, in the Documents folder by default; the file name never has the environment. There is no automatic undo.
-8. For each accepted item, the tool reads the latest definition, including unpublished changes (`RetrieveAsIfPublished = true`). It skips the item if it cannot be read, is managed or not customizable, or if its description is not the one reviewed. It changes only the description label, and sends `UpdateEntityRequest` / `UpdateAttributeRequest` with `MergeLabels = true` and `SolutionUniqueName`. It then reads the definition again: if anything else changed, it does not publish that table and stops. [TO VERIFY on the test environment: no other property changes, and what is added to the solution]
+8. For each accepted item, the tool reads the latest definition, including unpublished changes (`RetrieveAsIfPublished = true`). It skips the item if it cannot be read, is managed or not customizable, or if its description is not the one reviewed. It changes only the description label, and sends `UpdateEntityRequest` / `UpdateAttributeRequest` with `MergeLabels = true` and `SolutionUniqueName`. It then reads the definition again: if anything else changed, it does not publish that table and stops. [VERIFIED on the test environment on 2026-12-20: no other property changed, and nothing was added to a solution that already contained the table]
 9. One `PublishXmlRequest` per changed table, never `PublishAllXmlRequest`. A failed publication does not stop the other tables and can be sent again with **Publish again**. **Cancel** stops before the next description; what is already saved is still published.
 10. The result lists what was updated, skipped or refused, with the reason. The changed tables are read again, with the same settings, to show the scores before and after. Addresses are removed from the error messages of this step; the AI key is never in them.
 
@@ -216,7 +216,7 @@ AI provider settings are in the AI tab (see 5.5). The output language is chosen 
 ### 7.1 Stack [VERIFIED 2026-12-05]
 - **.NET Framework 4.8**, C#, Windows Forms.
 - NuGet dev reference: **`XrmToolBoxPackage`** (latest 1.2026.9.78, targets net48, brings `Microsoft.CrmSdk.CoreAssemblies` >= 9.0.2.59, `Newtonsoft.Json`, `MscrmTools.Xrm.Connection`, `Microsoft.Extensions.AI`).
-- Plugin base: `PluginControlBase` + MEF export class implementing `PluginBase` with `[Export(typeof(IXrmToolBoxPlugin))]` and `ExportMetadata` (Name, Description, SmallImageBase64 32x32, BigImageBase64 80x80, BackgroundColor, PrimaryFontColor, SecondaryFontColor). Optionally implement `IGitHubPlugin`, `IHelpPlugin`, `IAboutPlugin`. [TO VERIFY current interface names in the template]
+- Plugin base: `PluginControlBase` + MEF export class implementing `PluginBase` with `[Export(typeof(IXrmToolBoxPlugin))]` and `ExportMetadata` (Name, Description, SmallImageBase64 32x32, BigImageBase64 80x80, BackgroundColor, PrimaryFontColor, SecondaryFontColor). Implements `IGitHubPlugin`, `IHelpPlugin` and `IAboutPlugin` (`ShowAboutDialog`). [VERIFIED in `XrmToolBox.Extensibility` 1.2026.9.78 on 2026-12-20]
 - LLM calls: plain `HttpClient` + `Newtonsoft.Json` against the chat-completions REST API (Azure OpenAI, OpenAI or a compatible provider such as [Google Gemini](https://ai.google.dev/gemini-api/docs/openai)). Do not ship extra AI SDK assemblies in v1.0 to avoid version conflicts with XrmToolBox. `XrmToolBox.Extensibility` 1.2026.9.78 has no type for shared AI settings.
 - HTML report: embedded template resource + string replacement, no external libraries.
 
@@ -244,7 +244,7 @@ Rules, scoring, prompt building and parsing must be **pure and unit-testable** w
 ### 7.3 Packaging & publishing [VERIFIED - XrmToolBox docs]
 - Publish a NuGet package: required metadata id, version (= assembly version), title, authors, iconUrl (own icon, mandatory, not the XrmToolBox one), projectUrl (GitHub repo), summary/description, releaseNotes, tags containing "XrmToolBox" (e.g. `XrmToolBox Dataverse AI Copilot Governance Metadata`).
 - Dependency on `XrmToolBox` (minimum version targeted), NOT on `XrmToolBoxPackage`.
-- Files under `lib\<framework>\Plugins\`; only own assemblies, no CRM SDK assemblies. [TO VERIFY framework folder name used by current tools, e.g. net48 vs net462, by inspecting a recently published tool's nupkg]
+- Files under `lib\<framework>\Plugins\`; only own assemblies, no CRM SDK assemblies. Use `lib\net48\Plugins\`. [VERIFIED on 2026-12-20: `MsCrmTools.MetadataBrowser` 1.2025.7.27, published by the XrmToolBox author, uses `lib/net48/Plugins/`; FetchXML Builder 1.2026.9.2 uses `lib/net472/Plugins/` with a dependency on XrmToolBox 1.2025.10.74]
 - After NuGet indexing, register the tool on the XrmToolBox portal with the package id; an admin validates it (a few days).
 
 ### 7.4 Quality gates
@@ -254,7 +254,7 @@ Rules, scoring, prompt building and parsing must be **pure and unit-testable** w
 
 ## 8. Acceptance criteria v1.0
 1. Scanning the "bad" sample solution produces at least one finding for each rule T01-T08, C01-C06, K01-K03 and a red score.
-2. Applying AI descriptions on 20 columns updates only the Description labels, inside the chosen unmanaged solution, publishes, and the rescan shows the C01 findings resolved.
+2. Applying AI descriptions updates only the Description labels, inside the chosen unmanaged solution, publishes, and the rescan shows the description findings resolved. Accepted for v1.0 by the owner on 2026-12-20 with 7 live descriptions in 3 scenarios: one empty column, a batch of 5 (a table and 4 columns, one text edited before writing) and the replacement of an existing description (the spec first asked for 20 columns).
 3. No write happens without the confirmation dialog; non-customizable components are skipped and listed.
 4. HTML report opens offline and matches the on-screen scores.
 5. The tool installs from the XrmToolBox Tool Library and runs on a clean XrmToolBox install.
@@ -263,7 +263,7 @@ Rules, scoring, prompt building and parsing must be **pure and unit-testable** w
 ## 9. Open questions
 1. Resolved: `dvtablesearchentity.entitylogicalname` stores the table logical name.
 2. Closed: XrmToolBox 1.2026.9.78 exposes no shared AI settings to tools.
-3. Framework folder convention in current Tool Library packages.
+3. Resolved: `lib\net48\Plugins\` (see 7.3).
 4. Final tool name and icon (check name availability in the Tool Library and on NuGet).
 
 ## 10. References

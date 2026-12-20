@@ -3,6 +3,7 @@ using System.ComponentModel.Composition;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using XrmToolBox.Extensibility.Interfaces;
 
@@ -66,6 +67,31 @@ namespace DataverseAgentReadiness.Tests
             Assert.AreEqual("dataverse-agent-readiness", plugin.RepositoryName);
             Assert.AreEqual("https://github.com/MAM365/dataverse-agent-readiness#readme", plugin.HelpUrl);
             Assert.IsTrue(Uri.IsWellFormedUriString(plugin.HelpUrl, UriKind.Absolute));
+        }
+
+        [TestMethod]
+        public void Plugin_HasAnAboutBoxWithVersionAndLinks()
+        {
+            Assert.IsInstanceOfType(new Plugin(), typeof(IAboutPlugin));
+            StringAssert.Matches(DataverseAgentReadiness.Ui.AboutForm.Version, new Regex(@"^\d+\.\d+\.\d+$"));
+
+            using (var form = new DataverseAgentReadiness.Ui.AboutForm())
+            {
+                var texts = string.Join("\n", All(form).Select(c => c.Text));
+                StringAssert.Contains(texts, "Version " + DataverseAgentReadiness.Ui.AboutForm.Version);
+                StringAssert.Contains(texts, "https://github.com/MAM365/dataverse-agent-readiness");
+                StringAssert.Contains(texts, "https://mustaphaamrani.com");
+                StringAssert.Contains(texts, "No telemetry");
+            }
+        }
+
+        private static System.Collections.Generic.IEnumerable<System.Windows.Forms.Control> All(System.Windows.Forms.Control parent)
+        {
+            foreach (System.Windows.Forms.Control child in parent.Controls)
+            {
+                yield return child;
+                foreach (var grandChild in All(child)) yield return grandChild;
+            }
         }
     }
 }

@@ -5,7 +5,7 @@ An open-source [XrmToolBox](https://www.xrmtoolbox.com/) tool that answers one q
 
 It scans table, column and choice metadata, Quick Find views, the Dataverse search status and the Dataverse knowledge sources of your agents. It scores readiness per table and for the whole scan, and lists findings with what to do about them.
 
-> **Status:** early development (milestone M6). Not released yet: build it from source to try it.
+> **Status:** version 1.0.0 is being prepared for the XrmToolBox Tool Library. Until it is listed there, build it from source to try it.
 
 ## Try the current build
 1. Connect to an environment, then click **Load solutions**.
@@ -16,7 +16,7 @@ It scans table, column and choice metadata, Quick Find views, the Dataverse sear
 
 ### AI descriptions
 Optional. The tool can suggest descriptions for tables and columns that have none, or a weak one, then write the ones you accept. **Nothing is written before you confirm.**
-1. In **Settings**, tab **AI**, choose Azure OpenAI, OpenAI, or **OpenAI-compatible (custom base URL)**, and enter your own deployment or model name and API key. For Google Gemini, choose the last one and click **Use the Google Gemini address**. The model must support structured outputs.
+1. In **Settings**, tab **AI**, choose Azure OpenAI, OpenAI, or **OpenAI-compatible (custom base URL)**, and enter your own deployment or model name and API key. For Google Gemini, choose the last one and click **Use the Google Gemini address**. The model must support structured outputs. For version 1.0, only Google Gemini (through the OpenAI-compatible provider) was tested with a real key. Azure OpenAI and OpenAI were tested only with a fake key: the requests and the error handling are checked, but not with a real answer.
 2. After a scan, open the **Fix** tab and tick the descriptions you want, or click **Select all empty**.
 3. Click **Generate**. Before the first call, a window shows exactly what is sent. Your provider may charge you for the calls.
 4. Compare the current and suggested texts, edit them if needed, and tick **Accept** for the ones you want.
@@ -29,21 +29,27 @@ Managed or non-customizable tables and columns are listed but cannot be updated.
 ### Settings
 Use **Settings** to change the thresholds and word lists of the rules, for example to add sensitive words in your language. Changes apply to the next scan. The settings are saved in the XrmToolBox settings folder, with the solutions of your last scan for each connection.
 
-The score is explained in [rules.md](docs/rules.md#scoring).
+The score is explained in [rules.md](https://github.com/MAM365/dataverse-agent-readiness/blob/main/docs/rules.md#scoring).
 
 The Dataverse search status needs an OAuth, client secret or certificate connection.
 
-Minimum privileges for reading: System Customizer should be enough. This still needs to be confirmed on a trial environment.
+## Permissions
+- **Scan:** read access to the metadata of tables, columns, views and solutions, and to the agent knowledge sources. System Customizer should be enough; this is not confirmed yet.
+- **Apply AI descriptions:** the right to customize the tables concerned and to publish customizations, for example System Customizer or System Administrator, and an unmanaged solution that contains them.
 
 ## Install
-Coming soon from the XrmToolBox Tool Library.
+1. In XrmToolBox, open the **Tool Library**.
+2. Search for **Dataverse Agent Readiness**, tick it and click **Install**.
+3. Open the tool and connect to an environment.
+
+Until the tool is listed, build it from source (see below). The **About** button of XrmToolBox shows the version, the author and the links.
 
 Documentation and source: https://github.com/MAM365/dataverse-agent-readiness#readme
 
 ## Features
 **Available now**
-- Readiness score per table and for the whole scan, explained in [rules.md](docs/rules.md#scoring).
-- 18 [rules](docs/rules.md) on descriptions, naming, Dataverse search, Quick Find, sensitive columns and Copilot Studio knowledge sources, with remediation steps.
+- Readiness score per table and for the whole scan, explained in [rules.md](https://github.com/MAM365/dataverse-agent-readiness/blob/main/docs/rules.md#scoring).
+- 18 [rules](https://github.com/MAM365/dataverse-agent-readiness/blob/main/docs/rules.md) on descriptions, naming, Dataverse search, Quick Find, sensitive columns and Copilot Studio knowledge sources, with remediation steps.
 - Number of potentially sensitive columns exposed to search, and in Quick Find on tables that are not indexed.
 - HTML, CSV and JSON reports.
 - Settings for the thresholds and word lists.
@@ -74,4 +80,4 @@ dotnet pack src/DataverseAgentReadiness/DataverseAgentReadiness.csproj -c Releas
 To try a local build, close XrmToolBox and copy `src/DataverseAgentReadiness/bin/Release/net48/DataverseAgentReadiness.dll` into `%AppData%\MscrmTools\XrmToolBox\Plugins`. Then start XrmToolBox and open **Dataverse Agent Readiness**.
 
 ## License
-[MIT](LICENSE) - (c) Mustapha Amrani - [mustaphaamrani.com](https://mustaphaamrani.com)
+[MIT](https://github.com/MAM365/dataverse-agent-readiness/blob/main/LICENSE) - (c) Mustapha Amrani - [mustaphaamrani.com](https://mustaphaamrani.com)

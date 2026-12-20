@@ -15,7 +15,7 @@ namespace DataverseAgentReadiness
     [ExportMetadata("BackgroundColor", "White")]
     [ExportMetadata("PrimaryFontColor", "#005C9E")]
     [ExportMetadata("SecondaryFontColor", "Gray")]
-    public class Plugin : PluginBase, IGitHubPlugin, IHelpPlugin
+    public class Plugin : PluginBase, IGitHubPlugin, IHelpPlugin, IAboutPlugin
     {
         /// <summary>Tool name displayed in XrmToolBox.</summary>
         public const string PluginName = "Dataverse Agent Readiness";
@@ -37,6 +37,12 @@ namespace DataverseAgentReadiness
 
         /// <inheritdoc />
         public string HelpUrl => ProjectLinks.HelpUrl;
+
+        /// <inheritdoc />
+        public void ShowAboutDialog()
+        {
+            using (var form = new Ui.AboutForm()) form.ShowDialog();
+        }
 
         /// <inheritdoc />
         public override IXrmToolBoxPluginControl GetControl()

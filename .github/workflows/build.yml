@@ -21,7 +21,7 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".TrimStart('v') } else { $v = "0.1.0" }
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".TrimStart('v') } else { $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version }
           "value=$v" >> $env:GITHUB_OUTPUT
 
       - name: Restore

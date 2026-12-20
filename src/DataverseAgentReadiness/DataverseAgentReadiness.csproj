@@ -11,7 +11,7 @@
     <!-- Packaging is driven by the XrmToolBox-specific nuspec (lib\net48\Plugins layout). -->
     <NuspecFile>..\..\nuget\DataverseAgentReadiness.nuspec</NuspecFile>
     <NuspecBasePath>..\..\nuget</NuspecBasePath>
-    <NuspecProperties>version=$(Version);configuration=$(Configuration);releaseNotes=See the GitHub releases page.</NuspecProperties>
+    <NuspecProperties>version=$(Version);configuration=$(Configuration)</NuspecProperties>
   </PropertyGroup>
 
   <ItemGroup>

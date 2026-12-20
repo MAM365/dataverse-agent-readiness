@@ -11,8 +11,8 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M3 Scoring and UI grids | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M4 Knowledge collector, K01-K03 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M5 Exports and settings | Done, pushed, checked in XrmToolBox, GitHub Actions green |
-| M6 AI descriptions, review and apply | Done, checked in XrmToolBox with Gemini: step 1 (generate and review) pushed, step 2 (apply and publish) live tests 1 to 3 passed, not pushed yet |
-| M7 Packaging, README, docs | Not started |
+| M6 AI descriptions, review and apply | Done, checked in XrmToolBox with Gemini: step 1 (generate and review) and step 2 (apply and publish, live tests 1 to 3 passed) pushed, GitHub Actions green |
+| M7 Packaging, README, docs | Step 1 (package, About box, README) done, not pushed. Acceptance check and release to do |
 
 ## Done in M2
 - 15 rules, one class and one test class each. Rules are pure classes: no `IOrganizationService`, no WinForms.
@@ -77,7 +77,24 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
   - A text changed in Power Apps after the scan ("Skipped") was not tried live; unit tests cover it.
 
 ## Left after M6
-- Azure OpenAI and OpenAI are not tested with a real key.
+- Azure OpenAI and OpenAI are not tested with a real key. The README says so.
+
+## Done in M7, step 1
+- Package layout checked on 2026-12-20: `lib\net48\Plugins\`, as in `MsCrmTools.MetadataBrowser` (published by the XrmToolBox author). The dependency stays on XrmToolBox 1.2025.10.74, the same as FetchXML Builder 1.2026.9.2; the tool uses only `PluginBase`, `IGitHubPlugin`, `IHelpPlugin` and `IAboutPlugin`.
+- Version 1.0.0 in `Directory.Build.props`. GitHub Actions reads it for builds that are not tagged, and uses the tag for `v*` tags.
+- `.nuspec`: description matching v1.0 and real release notes, instead of "See the GitHub releases page".
+- About box (`IAboutPlugin`, SPEC 5.8): name, version, author, license, GitHub and blog links, no telemetry. The Help button still opens the GitHub README.
+- README: full URLs, Install from the Tool Library, Permissions, and only Google Gemini tested with a real key. No screenshots yet.
+- Decisions by the owner: SPEC 8 #1 is kept; SPEC 8 #2 is met by the 7 live descriptions of M6 (one empty column, a batch of 5 with one edit, a replacement).
+- Local package checked: the nuspec, the icon, the README and `lib/net48/Plugins/DataverseAgentReadiness.dll`, nothing else.
+- Release build: 0 warnings. Tests: 362 passed.
+
+## Left in M7
+1. SPEC 8 #1: add the T02, T04, T06 and T08 cases to Agent Readiness Samples, scan, and check that every rule T01-T08, C01-C06 and K01-K03 has a finding.
+2. Screenshots for the README, taken on Agent Readiness Samples, with no organization name or address.
+3. Check whether System Customizer is enough to run a scan, and the Microsoft table criterion on a Sales or Service environment.
+4. Check that the name is free in the Tool Library and on NuGet (SPEC 9 #4), then tag `v1.0.0`, publish on NuGet and register on the XrmToolBox portal (the owner).
+5. SPEC 8 #5: install from the Tool Library on a clean XrmToolBox.
 
 ## Reference numbers
 Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings and no knowledge source. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
@@ -114,9 +131,7 @@ Also checked: the HTML, CSV and JSON exports, the validation and **Restore defau
 ## Open points
 **Later**
 - Later: `bot.template` seems to tell the experience (`default-...` seen on a classic agent, `cliagent-...` for new ones according to a blog post). The values are not documented; check them before using them for K02 and K03.
-- M7: rewrite the `.nuspec` description, which announces features that do not exist yet (fixes), to match what is released.
-- M7: use full URLs in the README for `docs/rules.md` and `LICENSE`; relative links may not work on the NuGet page.
-- M7: the README and the Help button point to the GitHub README. Point them to the documentation article on mustaphaamrani.com (spec 5.8) once it is published.
+- The README and the Help button point to the GitHub README. Point them to the documentation article on mustaphaamrani.com (spec 5.8) once it is published.
 - Before v1.0: validate the Microsoft table criterion on a Sales or Service environment (see "Known limits" in rules.md).
 - Not verified yet: whether System Customizer is enough to run a scan; the Quick Find parser on a FetchXML sample exported from a real environment.
 
