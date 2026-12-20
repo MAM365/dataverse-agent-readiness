@@ -7,7 +7,7 @@ using DataverseAgentReadiness.Model;
 namespace DataverseAgentReadiness.Ui
 {
     /// <summary>
-    /// Formats collected data and findings as plain text so they can be checked before the result grids exist. Pure.
+    /// Formats collected data and findings as plain text for the Details tab. Pure.
     /// </summary>
     public static class ScanSummaryFormatter
     {
@@ -23,6 +23,12 @@ namespace DataverseAgentReadiness.Ui
                 + " in " + scan.Duration.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s");
             if (scan.MissingTableCount > 0)
                 text.AppendLine("Excluded: " + scan.MissingTableCount + " solution component(s) that match no existing table");
+            if (scan.Score != null)
+            {
+                text.AppendLine(ScoreFormatter.FormatEnvironment(scan));
+                text.AppendLine(ScoreFormatter.FormatSensitiveColumns(scan));
+            }
+
             AppendFindingTotals(text, scan);
             text.AppendLine();
 
@@ -53,6 +59,7 @@ namespace DataverseAgentReadiness.Ui
         {
             text.AppendLine(table.LogicalName + " - " + table.DisplayName.Text
                 + (table.IsCustom ? " [custom]" : string.Empty) + (table.IsManaged ? " [managed]" : string.Empty) + " - " + table.Origin);
+            if (table.Score != null) text.AppendLine("  " + ScoreFormatter.FormatTable(table));
             text.AppendLine("  Description: " + (table.Description.IsEmpty ? "(empty)" : table.Description.Text));
             text.AppendLine("  Change tracking: " + FormatBool(table.ChangeTrackingEnabled)
                 + " | Can be indexed: " + FormatBool(table.CanEnableSyncToExternalSearchIndex)

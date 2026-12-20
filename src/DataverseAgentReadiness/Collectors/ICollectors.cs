@@ -10,8 +10,8 @@ namespace DataverseAgentReadiness.Collectors
         /// <summary>Returns the visible solutions of the environment.</summary>
         IList<SolutionInfo> GetSolutions();
 
-        /// <summary>Returns the metadata ids of the tables included in the given solutions.</summary>
-        ISet<Guid> GetTableIds(IEnumerable<Guid> solutionIds);
+        /// <summary>Returns, for each of the given solutions that contains tables, the metadata ids of these tables.</summary>
+        IDictionary<Guid, ISet<Guid>> GetTableIdsBySolution(IEnumerable<Guid> solutionIds);
     }
 
     /// <summary>Reads organization and table metadata.</summary>
@@ -25,6 +25,9 @@ namespace DataverseAgentReadiness.Collectors
 
         /// <summary>Returns the metadata ids of every table of the environment, published or not.</summary>
         ISet<Guid> GetAllTableIds();
+
+        /// <summary>Returns every table of the environment without its columns; the origin is not set.</summary>
+        IList<TableSummary> GetTableSummaries(int baseLanguageCode);
     }
 
     /// <summary>Reads the solution publishers.</summary>

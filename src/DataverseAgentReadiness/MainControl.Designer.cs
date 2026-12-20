@@ -24,12 +24,14 @@ namespace DataverseAgentReadiness
             this.tsbClose = new System.Windows.Forms.ToolStripButton();
             this.tssSeparator = new System.Windows.Forms.ToolStripSeparator();
             this.tsbLoadSolutions = new System.Windows.Forms.ToolStripButton();
-            this.tsbCollect = new System.Windows.Forms.ToolStripButton();
+            this.tsbScan = new System.Windows.Forms.ToolStripButton();
             this.tsbCancel = new System.Windows.Forms.ToolStripButton();
             this.tsbHelp = new System.Windows.Forms.ToolStripButton();
             this.splitMain = new System.Windows.Forms.SplitContainer();
-            this.lstSolutions = new System.Windows.Forms.CheckedListBox();
-            this.txtSummary = new System.Windows.Forms.TextBox();
+            this.scopePanel = new DataverseAgentReadiness.Ui.ScopePanel();
+            this.resultsPanel = new DataverseAgentReadiness.Ui.ResultsPanel();
+            this.statusBar = new System.Windows.Forms.StatusStrip();
+            this.lblStatus = new System.Windows.Forms.ToolStripStatusLabel();
             this.toolStripMenu.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
             this.splitMain.Panel1.SuspendLayout();
@@ -44,7 +46,7 @@ namespace DataverseAgentReadiness
             this.tsbClose,
             this.tssSeparator,
             this.tsbLoadSolutions,
-            this.tsbCollect,
+            this.tsbScan,
             this.tsbCancel,
             this.tsbHelp});
             this.toolStripMenu.Location = new System.Drawing.Point(0, 0);
@@ -70,13 +72,13 @@ namespace DataverseAgentReadiness
             this.tsbLoadSolutions.Text = "Load solutions";
             this.tsbLoadSolutions.Click += new System.EventHandler(this.OnLoadSolutionsClick);
             //
-            // tsbCollect
+            // tsbScan
             //
-            this.tsbCollect.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
-            this.tsbCollect.Enabled = false;
-            this.tsbCollect.Name = "tsbCollect";
-            this.tsbCollect.Text = "Collect";
-            this.tsbCollect.Click += new System.EventHandler(this.OnCollectClick);
+            this.tsbScan.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.tsbScan.Enabled = false;
+            this.tsbScan.Name = "tsbScan";
+            this.tsbScan.Text = "Scan";
+            this.tsbScan.Click += new System.EventHandler(this.OnScanClick);
             //
             // tsbCancel
             //
@@ -98,36 +100,43 @@ namespace DataverseAgentReadiness
             //
             this.splitMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.splitMain.Name = "splitMain";
-            this.splitMain.Panel1.Controls.Add(this.lstSolutions);
-            this.splitMain.Panel2.Controls.Add(this.txtSummary);
+            this.splitMain.Panel1.Controls.Add(this.scopePanel);
+            this.splitMain.Panel2.Controls.Add(this.resultsPanel);
+            this.splitMain.Size = new System.Drawing.Size(900, 500);
             this.splitMain.SplitterDistance = 300;
+            this.splitMain.FixedPanel = System.Windows.Forms.FixedPanel.Panel1;
             this.splitMain.TabIndex = 1;
             //
-            // lstSolutions
+            // scopePanel
             //
-            this.lstSolutions.CheckOnClick = true;
-            this.lstSolutions.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.lstSolutions.IntegralHeight = false;
-            this.lstSolutions.Name = "lstSolutions";
-            this.lstSolutions.TabIndex = 0;
+            this.scopePanel.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.scopePanel.Name = "scopePanel";
+            this.scopePanel.TabIndex = 0;
             //
-            // txtSummary
+            // resultsPanel
             //
-            this.txtSummary.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.txtSummary.Font = new System.Drawing.Font("Consolas", 9F);
-            this.txtSummary.Multiline = true;
-            this.txtSummary.Name = "txtSummary";
-            this.txtSummary.ReadOnly = true;
-            this.txtSummary.ScrollBars = System.Windows.Forms.ScrollBars.Both;
-            this.txtSummary.TabIndex = 0;
-            this.txtSummary.Text = "Click Load solutions, tick one or more solutions, then click Collect.";
-            this.txtSummary.WordWrap = false;
+            this.resultsPanel.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.resultsPanel.Name = "resultsPanel";
+            this.resultsPanel.TabIndex = 0;
+            //
+            // statusBar
+            //
+            this.statusBar.Items.Add(this.lblStatus);
+            this.statusBar.Name = "statusBar";
+            this.statusBar.SizingGrip = false;
+            this.statusBar.TabIndex = 2;
+            //
+            // lblStatus
+            //
+            this.lblStatus.Name = "lblStatus";
+            this.lblStatus.Text = "No scan yet";
             //
             // MainControl
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.Controls.Add(this.splitMain);
+            this.Controls.Add(this.statusBar);
             this.Controls.Add(this.toolStripMenu);
             this.Name = "MainControl";
             this.Size = new System.Drawing.Size(900, 550);
@@ -135,7 +144,6 @@ namespace DataverseAgentReadiness
             this.toolStripMenu.PerformLayout();
             this.splitMain.Panel1.ResumeLayout(false);
             this.splitMain.Panel2.ResumeLayout(false);
-            this.splitMain.Panel2.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).EndInit();
             this.splitMain.ResumeLayout(false);
             this.ResumeLayout(false);
@@ -148,11 +156,13 @@ namespace DataverseAgentReadiness
         private System.Windows.Forms.ToolStripButton tsbClose;
         private System.Windows.Forms.ToolStripSeparator tssSeparator;
         private System.Windows.Forms.ToolStripButton tsbLoadSolutions;
-        private System.Windows.Forms.ToolStripButton tsbCollect;
+        private System.Windows.Forms.ToolStripButton tsbScan;
         private System.Windows.Forms.ToolStripButton tsbCancel;
         private System.Windows.Forms.ToolStripButton tsbHelp;
         private System.Windows.Forms.SplitContainer splitMain;
-        private System.Windows.Forms.CheckedListBox lstSolutions;
-        private System.Windows.Forms.TextBox txtSummary;
+        private DataverseAgentReadiness.Ui.ScopePanel scopePanel;
+        private DataverseAgentReadiness.Ui.ResultsPanel resultsPanel;
+        private System.Windows.Forms.StatusStrip statusBar;
+        private System.Windows.Forms.ToolStripStatusLabel lblStatus;
     }
 }

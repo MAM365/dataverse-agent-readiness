@@ -46,19 +46,21 @@ namespace DataverseAgentReadiness.Collectors.Dataverse
         }
 
         /// <inheritdoc />
-        public ISet<Guid> GetTableIds(IEnumerable<Guid> solutionIds)
+        public IDictionary<Guid, ISet<Guid>> GetTableIdsBySolution(IEnumerable<Guid> solutionIds)
         {
             var ids = solutionIds?.Distinct().Cast<object>().ToArray() ?? new object[0];
-            var result = new HashSet<Guid>();
+            var result = new Dictionary<Guid, ISet<Guid>>();
             if (ids.Length == 0) return result;
 
-            var query = new QueryExpression("solutioncomponent") { ColumnSet = new ColumnSet("objectid") };
+            var query = new QueryExpression("solutioncomponent") { ColumnSet = new ColumnSet("objectid", "solutionid") };
             query.Criteria.AddCondition("componenttype", ConditionOperator.Equal, DataverseConstants.ComponentTypeEntity);
             query.Criteria.AddCondition("solutionid", ConditionOperator.In, ids);
 
             foreach (var component in QueryPager.RetrieveAll(service, query))
             {
-                result.Add(component.GetAttributeValue<Guid>("objectid"));
+                var solutionId = component.GetAttributeValue<EntityReference>("solutionid").Id;
+                if (!result.TryGetValue(solutionId, out var tableIds)) result[solutionId] = tableIds = new HashSet<Guid>();
+                tableIds.Add(component.GetAttributeValue<Guid>("objectid"));
             }
 
             return result;

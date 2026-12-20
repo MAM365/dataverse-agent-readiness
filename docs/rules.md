@@ -56,6 +56,24 @@ C01 to C05 check columns that do not come from Microsoft, including those added 
 | C05 | A choice column has options without a description | Low |
 | C06 | A potentially sensitive column is in the search index, or in the Quick Find view that feeds it. Checks every readable column, on every table. The Quick Find view is ignored when the table can never be indexed | High |
 
+## Scoring
+Each table gets up to four sub-scores from 0 to 100, then a weighted average. The knowledge sub-score (15) is added with K01 to K03.
+
+| Sub-score | Weight | Computation |
+|---|---|---|
+| Column descriptions | 40 | Share of in-scope columns passing C01, C02 and C04. Numeric and code-like columns count double |
+| Table description | 10 | 100 when T01 and T02 pass, 50 when only T02 fails, 0 when T01 fails |
+| Naming | 15 | Share of names (table and in-scope columns) passing T03 and C03 |
+| Search readiness | 20 | Share of T04, T05, T07 and T08 passing; 0 when T09 fails |
+
+- **Bands:** 0-49 Not ready, 50-74 Partially ready, 75-100 Agent ready.
+- **Cap:** a table with a C06 finding scores 60 at most.
+- **Not evaluated:** a check that could not run, or that does not apply to the table, is left out. The weights of the remaining sub-scores are rescaled.
+- **Never indexable:** a table reported by T06 fails T05 in the score.
+- **Microsoft tables:** scored only when they have in-scope columns, with the rules that apply to them. The others show "Not scored".
+- **Environment score:** average of the table scores, weighted by their number of in-scope columns.
+- **Potentially sensitive columns exposed to search:** number of C06 findings on all tables, scored or not. It does not change the score.
+
 ## Known limits
 **Microsoft tables (T05 and T07)**
 - The tests above were tuned on an environment without Sales or Service apps. They must be validated again on a Sales or Service environment before v1.0.

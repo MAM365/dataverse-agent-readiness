@@ -23,6 +23,9 @@ namespace DataverseAgentReadiness.Tests
     {
         private const int TableCount = 200;
 
+        private static readonly Guid SolutionId = Guid.NewGuid();
+        private static readonly Guid[] TableIds = Enumerable.Range(0, TableCount).Select(i => Guid.NewGuid()).ToArray();
+
         private int tablesRead;
 
         [TestMethod]
@@ -43,33 +46,38 @@ namespace DataverseAgentReadiness.Tests
                     Assert.AreNotEqual(IntPtr.Zero, control.Handle);
                     control.UpdateConnection(CreateService(), null, string.Empty, null);
 
-                    var toolbar = control.Controls.OfType<ToolStrip>().Single();
+                    var toolbar = control.Controls.OfType<ToolStrip>().Single(t => !(t is StatusStrip));
                     var load = toolbar.Items["tsbLoadSolutions"];
-                    var collect = toolbar.Items["tsbCollect"];
+                    var scan = toolbar.Items["tsbScan"];
                     var cancel = toolbar.Items["tsbCancel"];
                     var summary = (TextBox)control.Controls.Find("txtSummary", true).Single();
                     var solutions = (CheckedListBox)control.Controls.Find("lstSolutions", true).Single();
 
                     load.PerformClick();
-                    PumpUntil(() => collect.Enabled);
+                    PumpUntil(() => scan.Enabled);
                     Assert.IsFalse(cancel.Enabled);
 
                     solutions.SetItemChecked(0, true);
-                    collect.PerformClick();
+                    Assert.AreEqual("Tables: " + TableCount + " of " + TableCount + " selected", control.Controls.Find("lblTables", true).Single().Text);
+                    scan.PerformClick();
                     Assert.IsTrue(cancel.Enabled);
-                    Assert.IsFalse(collect.Enabled);
+                    Assert.IsFalse(scan.Enabled);
                     PumpUntil(() => Volatile.Read(ref tablesRead) >= 3);
 
                     cancel.PerformClick();
                     Assert.IsFalse(cancel.Enabled);
                     cancel.PerformClick();
-                    PumpUntil(() => collect.Enabled);
+                    PumpUntil(() => scan.Enabled);
 
                     var readAtEnd = Volatile.Read(ref tablesRead);
                     Assert.IsTrue(readAtEnd < TableCount, "The scan was not stopped.");
                     StringAssert.Contains(summary.Text, "Tables collected: " + readAtEnd + " of " + TableCount + " (cancelled, partial result)");
                     StringAssert.Contains(summary.Text, "Dataverse search: not provisioned in this environment");
                     StringAssert.Contains(summary.Text, "T09 High");
+                    Assert.AreEqual(readAtEnd, ((DataGridView)control.Controls.Find("gridTables", true).Single()).Rows.Count);
+                    var status = control.Controls.OfType<StatusStrip>().Single().Items[0].Text;
+                    StringAssert.Contains(status, "(partial: scan cancelled)");
+                    StringAssert.Contains(status, "Potentially sensitive columns exposed to search: 0");
                     Assert.IsFalse(control.Controls.ContainsKey("informationPanel"), "The progress panel is still displayed.");
                     Assert.IsFalse(cancel.Enabled);
                 }
@@ -86,9 +94,9 @@ namespace DataverseAgentReadiness.Tests
             switch (query.EntityName)
             {
                 case "solution":
-                    return new[] { new Entity("solution", Guid.NewGuid()) { ["friendlyname"] = "Sample" } };
+                    return new[] { new Entity("solution", SolutionId) { ["friendlyname"] = "Sample" } };
                 case "solutioncomponent":
-                    return Enumerable.Range(0, TableCount).Select(i => new Entity("solutioncomponent") { ["objectid"] = Guid.NewGuid() });
+                    return TableIds.Select(id => new Entity("solutioncomponent") { ["objectid"] = id, ["solutionid"] = new EntityReference("solution", SolutionId) });
                 case "organization":
                     return new[] { new Entity("organization") { ["name"] = "org", ["languagecode"] = 1033, ["isexternalsearchindexenabled"] = false } };
                 default:
@@ -98,6 +106,14 @@ namespace DataverseAgentReadiness.Tests
 
         private OrganizationResponse AnswerTable(OrganizationRequest request)
         {
+            if (request is RetrieveAllEntitiesRequest)
+            {
+                return new RetrieveAllEntitiesResponse
+                {
+                    Results = { ["EntityMetadata"] = TableIds.Select((id, i) => new EntityMetadata { MetadataId = id, LogicalName = "cr123_table" + i }).ToArray() }
+                };
+            }
+
             Thread.Sleep(20);
             var number = Interlocked.Increment(ref tablesRead);
             Assert.IsInstanceOfType(request, typeof(RetrieveEntityRequest));

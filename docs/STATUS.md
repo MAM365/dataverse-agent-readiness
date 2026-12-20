@@ -8,7 +8,7 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M0 Solution skeleton | Done, pushed |
 | M1 Model and collectors | Done, pushed |
 | M2 Rule engine, T01-T09 and C01-C06 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
-| M3 Scoring and UI grids | Not started |
+| M3 Scoring and UI grids | Coded and committed locally. Not pushed: waiting for the check in XrmToolBox |
 | M4 Knowledge collector, K01-K03 | Not started |
 | M5 Exports and settings | Not started |
 | M6 AI descriptions, review and apply | Not started |
@@ -22,6 +22,19 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 - Origin, findings per rule and findings per table shown in the text summary.
 - Release build: 0 warnings. Tests: 198 passed.
 
+## Done in M3
+- `ScoreCalculator`: table and environment scores, cap, bands. Pure, like the rules.
+- Decisions by the owner: search readiness is 0 when T09 fails; a Microsoft table is scored only when it has in-scope columns; the counter of sensitive columns covers all tables and does not change the score.
+- Scope panel (solutions, table tree with search, two options), Tables and Findings grids, Environment and Details tabs, status bar.
+- **Load solutions** now reads the tables of every solution at once, so ticking a solution needs no server call.
+- "Include managed tables" covers tables of origin Managed only. Microsoft tables stay, although Dataverse reports many of them as managed.
+- Release build: 0 warnings. Tests: 235 passed.
+
+## Left in M3
+1. Check in XrmToolBox: reference numbers below, plus the expected scores: `mam_prj1` 18, `mam_servicecontract` 75, environment 43. Sensitive columns: 11 on the Default Solution, 1 on Agent Readiness Samples.
+2. On the Default Solution, check that `agentfeeditem` and the four `datalake...` tables show "Not scored". They have Microsoft columns with an unusual prefix (e.g. `group_type`). If Dataverse reports these columns as unmanaged, they are classified as Customer: the tables score 100 and the environment 68. The exported scan does not tell.
+3. Push once the owner confirms, then check GitHub Actions.
+
 ## Reference numbers
 Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings. Use them to detect regressions.
 
@@ -32,12 +45,12 @@ Checked in XrmToolBox on the test environment on 2026-12-20, with the default se
 
 ## Open points
 **M3**
-- Ask the owner: the spec gives the search-readiness sub-score as both "N/A" and "0" when T09 fails.
-- Ask the owner: how Microsoft tables count in the score.
+- Ask the owner: the spec (4.1) ticks only custom tables by default; the tool ticks every table of the ticked solutions, as in M2.
 - When the repository becomes public, the icon URL in the `.nuspec` starts to resolve. Remind the owner.
 
 **Later**
 - M4: verify the table-name column of `dvtablesearchentity`.
+- M5: include the sensitive column counter in the HTML, CSV and JSON exports.
 - M5: save and edit `RuleSettings` with `SettingsManager`. Until then, every rule setting, including the always-include list, can only be changed in code.
 - M6: verify the retrieve-then-update pattern for descriptions.
 - Before v1.0: validate the Microsoft table criterion on a Sales or Service environment (see "Known limits" in rules.md).

@@ -27,6 +27,8 @@ namespace DataverseAgentReadiness.Tests.Collectors
                 return AllTableIds ?? throw new InvalidOperationException("List denied");
             }
 
+            public IList<TableSummary> GetTableSummaries(int baseLanguageCode) => throw new NotSupportedException();
+
             public EnvironmentInfo GetEnvironment() => new EnvironmentInfo { OrganizationName = "org", BaseLanguageCode = 1036 };
 
             public TableInfo GetTable(Guid metadataId, int baseLanguageCode)

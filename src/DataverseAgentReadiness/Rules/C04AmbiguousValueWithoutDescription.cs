@@ -17,6 +17,17 @@ namespace DataverseAgentReadiness.Rules
             ColumnKind.WholeNumber, ColumnKind.BigInt, ColumnKind.Decimal, ColumnKind.Float, ColumnKind.Money
         };
 
+        /// <summary>True for a numeric column, or a text column named like a code, whether it has a description or not.</summary>
+        public static bool IsAmbiguous(ColumnInfo column, RuleSettings settings)
+        {
+            return NumericKinds.Contains(column.Kind) || IsCodeLike(column, settings);
+        }
+
+        private static bool IsCodeLike(ColumnInfo column, RuleSettings settings)
+        {
+            return column.Kind == ColumnKind.Text && NameMatcher.FindWholeWord(column, settings.CodeWords) != null;
+        }
+
         /// <inheritdoc />
         public override Finding Evaluate(TableInfo table, ColumnInfo column, RuleContext context)
         {
@@ -25,7 +36,7 @@ namespace DataverseAgentReadiness.Rules
             if (NumericKinds.Contains(column.Kind))
                 return CreateFinding(table, column, "This numeric column has no description, so its unit and meaning are unknown.", "Describe the value and its unit.", Fixability.Ai);
 
-            if (column.Kind == ColumnKind.Text && NameMatcher.FindWholeWord(column, context.Settings.CodeWords) != null)
+            if (IsCodeLike(column, context.Settings))
                 return CreateFinding(table, column, "This column looks like a code or reference but has no description.", "Describe the format of the code and where it comes from.", Fixability.Ai);
 
             return null;

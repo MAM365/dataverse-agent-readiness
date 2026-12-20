@@ -57,7 +57,7 @@ namespace DataverseAgentReadiness.Rules
                 }
 
                 if (rule is IEnvironmentRule environmentRule)
-                    Run(scan, rule.Id, () => environmentRule.Evaluate(context));
+                    Run(scan, rule.Id, null, null, () => environmentRule.Evaluate(context));
 
                 foreach (var table in scan.Tables)
                     EvaluateTable(scan, table, rule, context);
@@ -78,18 +78,18 @@ namespace DataverseAgentReadiness.Rules
         private void EvaluateTable(ScanResult scan, TableInfo table, IRule rule, RuleContext context)
         {
             if (rule is ITableRule tableRule && TableScope.IsInScope(table, tableRule, settings))
-                Run(scan, rule.Id + " on " + table.LogicalName, () => tableRule.Evaluate(table, context));
+                Run(scan, rule.Id, table, null, () => tableRule.Evaluate(table, context));
 
             if (!(rule is IColumnRule columnRule)) return;
 
             foreach (var column in table.Columns)
             {
                 if (columnRule.AppliesToAllReadableColumns ? ColumnScope.IsReadable(column) : ColumnScope.IsInScope(column, settings))
-                    Run(scan, rule.Id + " on " + table.LogicalName + "." + column.LogicalName, () => columnRule.Evaluate(table, column, context));
+                    Run(scan, rule.Id, table, column, () => columnRule.Evaluate(table, column, context));
             }
         }
 
-        private static void Run(ScanResult scan, string scope, Func<Finding> evaluate)
+        private static void Run(ScanResult scan, string ruleId, TableInfo table, ColumnInfo column, Func<Finding> evaluate)
         {
             try
             {
@@ -98,7 +98,14 @@ namespace DataverseAgentReadiness.Rules
             }
             catch (Exception ex)
             {
-                scan.Issues.Add(new CollectionIssue { Scope = scope, Message = ex.Message });
+                scan.Issues.Add(new CollectionIssue
+                {
+                    Scope = ruleId + (table == null ? string.Empty : " on " + table.LogicalName) + (column == null ? string.Empty : "." + column.LogicalName),
+                    RuleId = ruleId,
+                    TableLogicalName = table?.LogicalName,
+                    ColumnLogicalName = column?.LogicalName,
+                    Message = ex.Message
+                });
             }
         }
     }

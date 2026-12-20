@@ -62,5 +62,8 @@ namespace DataverseAgentReadiness.Model
 
         /// <summary>Quick Find view of the table; null until collected.</summary>
         public QuickFindInfo QuickFind { get; set; }
+
+        /// <summary>Score of the table; null until the score calculator has run.</summary>
+        public TableScore Score { get; set; }
     }
 }

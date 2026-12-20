@@ -18,6 +18,9 @@ namespace DataverseAgentReadiness.Model
         /// <summary>Findings of the rules; filled by the rule engine.</summary>
         public IList<Finding> Findings { get; set; } = new List<Finding>();
 
+        /// <summary>Score of the scan; null until the score calculator has run.</summary>
+        public EnvironmentScore Score { get; set; }
+
         /// <summary>Collected tables.</summary>
         public IList<TableInfo> Tables { get; set; } = new List<TableInfo>();
 
@@ -45,6 +48,15 @@ namespace DataverseAgentReadiness.Model
     {
         /// <summary>What failed, e.g. a table logical name or "searchstatus".</summary>
         public string Scope { get; set; }
+
+        /// <summary>Rule that failed on one table or column; null for any other issue.</summary>
+        public string RuleId { get; set; }
+
+        /// <summary>Table the rule failed on; null when <see cref="RuleId"/> is null.</summary>
+        public string TableLogicalName { get; set; }
+
+        /// <summary>Column the rule failed on; null for a table rule.</summary>
+        public string ColumnLogicalName { get; set; }
 
         /// <summary>Error message.</summary>
         public string Message { get; set; }

@@ -59,7 +59,8 @@ Give makers, functional consultants and architects a **score per table and per e
 - **Center grid "Tables"**: Table display name, logical name, score (0-100 with color band), # findings High/Medium/Low, Dataverse search status, used as agent knowledge yes/no.
 - **Bottom/right grid "Findings"** for the selected table: Rule ID, Severity, Object (table/column/option), Message, Remediation, Fixable (yes/no).
 - **Tab "Fix"**: review grid for AI suggestions (see 5.5).
-- Status bar: environment name, scan duration, environment score.
+- Above the grids: environment score, sensitive column counter (see 5.4) and environment findings (T09).
+- Status bar: environment name, scan duration, environment score (marked as partial when the scan was cancelled), sensitive column counter.
 
 All Dataverse calls run asynchronously using XrmToolBox `WorkAsync` so the UI never freezes; long scans show progress per table and can be cancelled.
 
@@ -143,13 +144,19 @@ Per table, each sub-score is 0-100, then weighted:
 | Description coverage | 40 | % of in-scope columns passing C01/C02/C04, with C04 columns counting double |
 | Table description | 10 | 100 if T01 and T02 pass, 50 if only T02 fails, 0 otherwise |
 | Naming quality | 15 | % of table + in-scope columns passing T03/C03 |
-| Search readiness | 20 | 25 points each for T04, T05, T07, T08 passing (N/A if T09 fails: sub-score = 0) |
+| Search readiness | 20 | % of T04, T05, T07 and T08 passing (25 points each when all four are evaluated). 0 when T09 fails. A table that can never be indexed (T06) fails T05 |
 | Knowledge enrichment | 15 | Only if table is used as knowledge: average of K01/K02/K03 pass (100/0). Otherwise excluded and weights renormalised |
+
+**What is left out.** A check that was not evaluated, or that does not apply to the table, counts neither as passed nor as failed. A sub-score without any evaluated check is excluded and the weights are renormalised.
+
+**Microsoft tables.** A Microsoft table is scored only when it has in-scope columns, and only with the rules that apply to it. The others show "Not scored"; their findings stay visible.
 
 Governance cap: if any C06 finding exists, the table score is capped at 60 and flagged with a shield icon, whatever the other sub-scores.
 
+**Sensitive column counter.** "Potentially sensitive columns exposed to search: N" counts the C06 findings on all tables, scored or not. It does not change the score. It is shown above the grids and in the status bar, and included in every export.
+
 Bands: 0-49 red "Not ready", 50-74 orange "Partially ready", 75-100 green "Agent ready".
-Solution / environment score = average of table scores weighted by number of in-scope columns.
+Solution / environment score = average of table scores weighted by number of in-scope columns. A table without in-scope columns has no weight.
 
 ### 5.5 Assisted fix (AI generation)
 
@@ -163,9 +170,9 @@ Solution / environment score = average of table scores weighted by number of in-
 8. Rescan the touched tables automatically and show score delta ("Score 42 -> 81").
 
 ### 5.6 Exports
-- **HTML**: single self-contained file (inline CSS, no external calls), header with environment name/URL, date, tool version, environment score, scores per table, findings table filterable by severity (vanilla JS), "Generated with Dataverse Agent Readiness - mustaphaamrani.com" footer link.
-- **CSV**: one row per finding (Environment, Table, Object, RuleId, Severity, Message, Remediation).
-- **JSON**: full scan result model (stable schema, versioned `schemaVersion: "1.0"`) to enable future CLI/pipeline and trend features.
+- **HTML**: single self-contained file (inline CSS, no external calls), header with environment name/URL, date, tool version, environment score, sensitive column counter (see 5.4), scores per table, findings table filterable by severity (vanilla JS), "Generated with Dataverse Agent Readiness - mustaphaamrani.com" footer link.
+- **CSV**: one row per finding (Environment, Table, Object, RuleId, Severity, Message, Remediation), plus the sensitive column counter (its place in the file is to be decided in M5).
+- **JSON**: full scan result model (including the sensitive column counter, stable schema, versioned `schemaVersion: "1.0"`) to enable future CLI/pipeline and trend features.
 
 ### 5.7 Settings
 Stored with XrmToolBox `SettingsManager`: thresholds, sensitive dictionary, Microsoft prefixes, Microsoft tables that always get T05/T07, placeholder names, include system columns, AI provider settings (key encrypted), last selected solutions per connection, output language.

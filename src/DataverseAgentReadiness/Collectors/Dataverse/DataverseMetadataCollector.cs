@@ -54,13 +54,33 @@ namespace DataverseAgentReadiness.Collectors.Dataverse
         /// <remarks>Source: https://learn.microsoft.com/dotnet/api/microsoft.xrm.sdk.messages.retrieveallentitiesrequest</remarks>
         public ISet<Guid> GetAllTableIds()
         {
+            return new HashSet<Guid>(RetrieveAllTables().Select(e => e.MetadataId.Value));
+        }
+
+        /// <inheritdoc />
+        public IList<TableSummary> GetTableSummaries(int baseLanguageCode)
+        {
+            return RetrieveAllTables()
+                .Select(e => new TableSummary
+                {
+                    MetadataId = e.MetadataId.Value,
+                    LogicalName = e.LogicalName,
+                    DisplayName = LabelResolver.Resolve(e.DisplayName, baseLanguageCode),
+                    IsCustom = e.IsCustomEntity == true,
+                    IsManaged = e.IsManaged == true
+                })
+                .ToList();
+        }
+
+        private IEnumerable<EntityMetadata> RetrieveAllTables()
+        {
             var response = (RetrieveAllEntitiesResponse)service.Execute(new RetrieveAllEntitiesRequest
             {
                 EntityFilters = EntityFilters.Entity,
                 RetrieveAsIfPublished = true
             });
 
-            return new HashSet<Guid>(response.EntityMetadata.Where(e => e.MetadataId.HasValue).Select(e => e.MetadataId.Value));
+            return response.EntityMetadata.Where(e => e.MetadataId.HasValue);
         }
     }
 }

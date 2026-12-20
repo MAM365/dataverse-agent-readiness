@@ -1,28 +1,32 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using DataverseAgentReadiness.Collectors;
 using DataverseAgentReadiness.Collectors.Dataverse;
 using DataverseAgentReadiness.Model;
 using DataverseAgentReadiness.Rules;
+using DataverseAgentReadiness.Scoring;
 using DataverseAgentReadiness.Ui;
+using McTools.Xrm.Connection;
+using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Tooling.Connector;
 using XrmToolBox.Extensibility;
 
 namespace DataverseAgentReadiness
 {
     /// <summary>
-    /// Main user interface. Milestone M2: load solutions, collect metadata, run the rules and show a text summary.
+    /// Main user interface. Loads the solutions, scans the selected tables and shows scores and findings.
     /// </summary>
     public partial class MainControl : PluginControlBase
     {
+        private const string StartMessage = "Click Load solutions, tick one or more solutions, then click Scan.";
+
         private bool isCancelling;
 
         /// <summary>Creates the control.</summary>
         public MainControl()
         {
             InitializeComponent();
+            resultsPanel.ShowMessage(StartMessage);
         }
 
         private void OnCloseClick(object sender, EventArgs e)
@@ -40,9 +44,9 @@ namespace DataverseAgentReadiness
             ExecuteMethod(LoadSolutions);
         }
 
-        private void OnCollectClick(object sender, EventArgs e)
+        private void OnScanClick(object sender, EventArgs e)
         {
-            ExecuteMethod(Collect);
+            ExecuteMethod(Scan);
         }
 
         private void OnCancelClick(object sender, EventArgs e)
@@ -54,13 +58,25 @@ namespace DataverseAgentReadiness
             SetWorkingMessage("Cancelling after the current table...");
         }
 
-        private void SetCollecting(bool isCollecting)
+        private void SetScanning(bool isScanning)
         {
             isCancelling = false;
-            tsbCancel.Enabled = isCollecting;
-            tsbCollect.Enabled = !isCollecting;
-            tsbLoadSolutions.Enabled = !isCollecting;
-            lstSolutions.Enabled = !isCollecting;
+            tsbCancel.Enabled = isScanning;
+            tsbScan.Enabled = !isScanning;
+            tsbLoadSolutions.Enabled = !isScanning;
+            scopePanel.Enabled = !isScanning;
+        }
+
+        /// <summary>Another environment was connected: its solutions and results must not be mixed with the previous ones.</summary>
+        public override void UpdateConnection(IOrganizationService newService, ConnectionDetail detail, string actionName, object parameter)
+        {
+            scopePanel.SetScope(new ScopeData());
+            resultsPanel.ShowMessage(StartMessage);
+            lblStatus.Text = "No scan yet";
+            tsbScan.Enabled = false;
+
+            // May run the action the user clicked before connecting, so it comes last.
+            base.UpdateConnection(newService, detail, actionName, parameter);
         }
 
         private CrmServiceClient GetServiceClient()
@@ -72,8 +88,12 @@ namespace DataverseAgentReadiness
         {
             WorkAsync(new WorkAsyncInfo
             {
-                Message = "Loading solutions...",
-                Work = (worker, args) => args.Result = new DataverseSolutionCollector(Service).GetSolutions(),
+                Message = "Loading solutions and tables...",
+                Work = (worker, args) => args.Result = new ScopeLoader(
+                    new DataverseSolutionCollector(Service),
+                    new DataverseMetadataCollector(Service),
+                    new DataversePublisherCollector(Service),
+                    new RuleSettings()).Load(),
                 PostWorkCallBack = args =>
                 {
                     if (args.Error != null)
@@ -83,34 +103,33 @@ namespace DataverseAgentReadiness
                         return;
                     }
 
-                    var solutions = (IList<SolutionInfo>)args.Result;
-                    lstSolutions.Items.Clear();
-                    foreach (var solution in solutions)
-                        lstSolutions.Items.Add(solution);
-
-                    tsbCollect.Enabled = solutions.Count > 0;
-                    LogInfo("{0} solutions loaded.", solutions.Count);
+                    var scope = (ScopeData)args.Result;
+                    scopePanel.SetScope(scope);
+                    tsbScan.Enabled = scope.Solutions.Count > 0;
+                    LogInfo("{0} solutions and {1} tables loaded.", scope.Solutions.Count, scope.Tables.Count);
                 }
             });
         }
 
-        private void Collect()
+        private void Scan()
         {
-            var solutionIds = lstSolutions.CheckedItems.Cast<SolutionInfo>().Select(s => s.Id).ToList();
-            if (solutionIds.Count == 0)
+            var tableIds = scopePanel.GetSelectedTableIds();
+            if (tableIds.Count == 0)
             {
-                txtSummary.Text = "Tick at least one solution, then click Collect.";
+                resultsPanel.ShowMessage("Tick at least one solution and one table, then click Scan.");
                 return;
             }
 
-            SetCollecting(true);
+            var settings = new RuleSettings { IncludeSystemColumns = scopePanel.IncludeSystemColumns };
+            var missingTableCount = scopePanel.MissingTableCount;
+
+            SetScanning(true);
             WorkAsync(new WorkAsyncInfo
             {
-                Message = "Collecting metadata...",
+                Message = "Scanning...",
                 IsCancelable = true,
                 Work = (worker, args) =>
                 {
-                    var tableIds = new DataverseSolutionCollector(Service).GetTableIds(solutionIds);
                     var collector = new ScanCollector(
                         new DataverseMetadataCollector(Service),
                         new DataverseQuickFindCollector(Service),
@@ -121,7 +140,9 @@ namespace DataverseAgentReadiness
                         tableIds,
                         (percent, message) => worker.ReportProgress(percent, message),
                         () => worker.CancellationPending);
-                    new RuleEngine(new RuleSettings()).Evaluate(result);
+                    result.MissingTableCount += missingTableCount;
+                    new RuleEngine(settings).Evaluate(result);
+                    new ScoreCalculator(settings).Calculate(result);
                     args.Result = result;
                 },
                 ProgressChanged = args =>
@@ -130,18 +151,19 @@ namespace DataverseAgentReadiness
                 },
                 PostWorkCallBack = args =>
                 {
-                    SetCollecting(false);
+                    SetScanning(false);
                     if (args.Error != null)
                     {
-                        LogError("Collection failed: {0}", args.Error);
+                        LogError("Scan failed: {0}", args.Error);
                         ShowErrorDialog(args.Error);
                         return;
                     }
 
                     var scan = (ScanResult)args.Result;
-                    txtSummary.Text = ScanSummaryFormatter.Format(scan);
-                    LogInfo("Collected {0} of {1} tables in {2}; {3} finding(s); {4} item(s) not evaluated; cancelled: {5}.",
-                        scan.Tables.Count, scan.RequestedTableCount, scan.Duration, scan.Findings.Count, scan.Issues.Count, scan.WasCancelled);
+                    resultsPanel.ShowScan(scan);
+                    lblStatus.Text = ScoreFormatter.FormatStatus(scan);
+                    LogInfo("Scanned {0} of {1} tables in {2}; score {3}; {4} finding(s); {5} item(s) not evaluated; cancelled: {6}.",
+                        scan.Tables.Count, scan.RequestedTableCount, scan.Duration, scan.Score.Value, scan.Findings.Count, scan.Issues.Count, scan.WasCancelled);
                 }
             });
         }
