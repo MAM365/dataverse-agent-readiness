@@ -5,6 +5,8 @@ An open-source [XrmToolBox](https://www.xrmtoolbox.com/) tool that answers one q
 
 It scans table, column and choice metadata, Quick Find views, the Dataverse search status and the Dataverse knowledge sources of your agents. It scores readiness per table and for the whole scan, and lists findings with what to do about them.
 
+![Main screen: environment score, tables and findings](https://raw.githubusercontent.com/MAM365/dataverse-agent-readiness/main/docs/assets/main-screen.png)
+
 > **Status:** version 1.0.0 is being prepared for the XrmToolBox Tool Library. Until it is listed there, build it from source to try it.
 
 ## Try the current build

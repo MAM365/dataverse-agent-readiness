@@ -119,7 +119,7 @@ Last update: 2026-12-23. Read this first when starting a new session, then [SPEC
 |---|---|
 | Agent Readiness Samples (4 tables) | 37 findings: T01 2, T02 1, T03 1, T04 1, T05 3, T06 1, T07 3, T08 1, C01 9, C02 1, C03 4, C04 4, C05 2, C06 1, K01 1, K02 1, K03 1. `mam_samplelog` has only T01, T06, T07 and C01. `mam_prj1` 18, `mam_samplelog` 24, `mam_sampleitem` 29, `mam_servicecontract` 72, environment 37, Not ready |
 
-The scores were not noted for the 12:33 scan. Environment 37 and `mam_prj1` 18 were seen at 12:21 with the T04 change; the three other table scores come from the 12:03 scan, before it (38 findings, T04 2). The T04 change does not affect the scores (unit test).
+The findings and all the scores were checked with the build that has the T04 and Help menu fixes. Before the T04 change, the scan had 38 findings (T04 2) and the same scores.
 
 The Default Solution has not been scanned again since 2026-12-20. Its numbers below are out of date, because the sample tables changed.
 
