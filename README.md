@@ -14,7 +14,16 @@ You get a score per table and for the whole scan, and a list of findings with wh
 
 > **Status:** 1.0.0 is the first public version. New tools are validated before they appear in the XrmToolBox Tool Library. If you do not find this one there, [build it from source](https://github.com/MAM365/dataverse-agent-readiness#build-from-source).
 
-## Try the current build
+## Install
+1. In XrmToolBox, open the **Tool Library**.
+2. Search for **Dataverse Agent Readiness**, tick it and click **Install**.
+3. Open the tool and connect to an environment.
+
+If you do not find the tool there, build it from source (see below). With the tool open, **Help** > **About Dataverse Agent Readiness** in XrmToolBox shows the version, the author and the links.
+
+Documentation and source: https://github.com/MAM365/dataverse-agent-readiness#readme
+
+## How to use
 1. Connect to an environment, then click **Load solutions**.
 2. Tick one or more solutions. Their tables are listed below, all ticked: untick the ones you do not want to scan. The search box only filters the list.
 3. Click **Scan**. To stop a long scan, click **Cancel** in the toolbar: the current table is finished and the result is marked as partial.
@@ -43,15 +52,6 @@ The Dataverse search status needs an OAuth, client secret or certificate connect
 ## Permissions
 - **Scan:** read access to the metadata of tables, columns, views and solutions, and to the agent knowledge sources. System Customizer should be enough; this is not confirmed yet.
 - **Apply AI descriptions:** the right to customize the tables concerned and to publish customizations, for example System Customizer or System Administrator, and an unmanaged solution that contains them.
-
-## Install
-1. In XrmToolBox, open the **Tool Library**.
-2. Search for **Dataverse Agent Readiness**, tick it and click **Install**.
-3. Open the tool and connect to an environment.
-
-If you do not find the tool there, build it from source (see below). With the tool open, **Help** > **About Dataverse Agent Readiness** in XrmToolBox shows the version, the author and the links.
-
-Documentation and source: https://github.com/MAM365/dataverse-agent-readiness#readme
 
 ## Features
 **Available now**
