@@ -81,6 +81,19 @@ namespace DataverseAgentReadiness.Tests.Scoring
         }
 
         [TestMethod]
+        public void TableThatCannotBeIndexed_CountsHiddenT04AsFailed()
+        {
+            var table = GoodTable();
+            table.ChangeTrackingEnabled = false;
+            table.CanEnableSyncToExternalSearchIndex = false;
+
+            var scan = Scan(Indexed(table), table);
+
+            CollectionAssert.AreEqual(new[] { "T06" }, scan.Findings.Select(f => f.RuleId).ToArray());
+            Assert.AreEqual(50, scan.Tables[0].Score.SearchReadiness); // T04 and T05 fail, T07 and T08 pass.
+        }
+
+        [TestMethod]
         public void UnreadableQuickFind_LeavesT07AndT08Out()
         {
             var table = GoodTable();

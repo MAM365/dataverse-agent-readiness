@@ -20,5 +20,18 @@ namespace DataverseAgentReadiness.Tests.Rules
 
             Assert.AreEqual(isReported, rule.Check(table) != null);
         }
+
+        [TestMethod]
+        [DataRow(false, false)]
+        [DataRow(true, true)]
+        [DataRow(null, true)]
+        public void TableThatCanNeverBeIndexed_IsLeftToT06(bool? canBeIndexed, bool isReported)
+        {
+            var table = SampleTables.Project();
+            table.ChangeTrackingEnabled = false;
+            table.CanEnableSyncToExternalSearchIndex = canBeIndexed;
+
+            Assert.AreEqual(isReported, rule.Check(table) != null);
+        }
     }
 }

@@ -42,7 +42,7 @@ The Dataverse search status needs an OAuth, client secret or certificate connect
 2. Search for **Dataverse Agent Readiness**, tick it and click **Install**.
 3. Open the tool and connect to an environment.
 
-Until the tool is listed, build it from source (see below). The **About** button of XrmToolBox shows the version, the author and the links.
+Until the tool is listed, build it from source (see below). With the tool open, **Help** > **About Dataverse Agent Readiness** in XrmToolBox shows the version, the author and the links.
 
 Documentation and source: https://github.com/MAM365/dataverse-agent-readiness#readme
 

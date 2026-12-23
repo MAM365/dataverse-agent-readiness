@@ -1,6 +1,6 @@
 # Project status
 
-Last update: 2026-12-20. Read this first when starting a new session, then [SPEC.md](SPEC.md) (source of truth) and [rules.md](rules.md).
+Last update: 2026-12-23. Read this first when starting a new session, then [SPEC.md](SPEC.md) (source of truth) and [rules.md](rules.md).
 
 ## Milestones
 | Milestone | Status |
@@ -12,7 +12,7 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 | M4 Knowledge collector, K01-K03 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M5 Exports and settings | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M6 AI descriptions, review and apply | Done, checked in XrmToolBox with Gemini: step 1 (generate and review) and step 2 (apply and publish, live tests 1 to 3 passed) pushed, GitHub Actions green |
-| M7 Packaging, README, docs | Step 1 (package, About box, README) done, not pushed. Acceptance check and release to do |
+| M7 Packaging, README, docs | Step 1 (package, About box, README) done, pushed, GitHub Actions green. SPEC 8 #1 acceptance check passed on 2026-12-23, then T04 and Help menu fixes, checked in XrmToolBox. Screenshots, remaining checks and release to do |
 
 ## Done in M2
 - 15 rules, one class and one test class each. Rules are pure classes: no `IOrganizationService`, no WinForms.
@@ -83,21 +83,47 @@ Last update: 2026-12-20. Read this first when starting a new session, then [SPEC
 - Package layout checked on 2026-12-20: `lib\net48\Plugins\`, as in `MsCrmTools.MetadataBrowser` (published by the XrmToolBox author). The dependency stays on XrmToolBox 1.2025.10.74, the same as FetchXML Builder 1.2026.9.2; the tool uses only `PluginBase`, `IGitHubPlugin`, `IHelpPlugin` and `IAboutPlugin`.
 - Version 1.0.0 in `Directory.Build.props`. GitHub Actions reads it for builds that are not tagged, and uses the tag for `v*` tags.
 - `.nuspec`: description matching v1.0 and real release notes, instead of "See the GitHub releases page".
-- About box (`IAboutPlugin`, SPEC 5.8): name, version, author, license, GitHub and blog links, no telemetry. The Help button still opens the GitHub README.
+- About box (`IAboutPlugin`, SPEC 5.8): name, version, author, license, GitHub and blog links, no telemetry. The Help button still opens the GitHub README. It could not be opened in XrmToolBox until the fix of 2026-12-23 below.
 - README: full URLs, Install from the Tool Library, Permissions, and only Google Gemini tested with a real key. No screenshots yet.
 - Decisions by the owner: SPEC 8 #1 is kept; SPEC 8 #2 is met by the 7 live descriptions of M6 (one empty column, a batch of 5 with one edit, a replacement).
 - Local package checked: the nuspec, the icon, the README and `lib/net48/Plugins/DataverseAgentReadiness.dll`, nothing else.
 - Release build: 0 warnings. Tests: 362 passed.
 
+## Done in M7: acceptance check, SPEC 8 #1
+- Met on 2026-12-23, live, on Agent Readiness Samples: at least one finding for each rule T01-T08, C01-C06 and K01-K03, and a red environment score (37). No code, threshold or scoring weight was changed for it.
+- **T09 was not seen live**, because Dataverse search is on in the test environment. SPEC 8 #1 does not ask for it. It is covered by unit tests only.
+- The sample data was prepared for this check:
+  - `mam_sampleitem` (standard) added: short description, change tracking off, a number column in Quick Find, columns with no or a short description (T02, T04, T08, C01, C02, C04).
+  - `mam_samplelog` (elastic) added: no description (T01). T06 does not come from the table being elastic, but from its managed property: **Can enable sync to external search index** was set to False in the classic solution editor. The new value showed only after a delay, and `CanBeChanged` is now false.
+  - The 6 descriptions written on `mam_prj1` in M6 were cleared, to make it a "bad" sample again (first scan of the day: environment 52, not red). The M6 results above stay valid as a record of the live tests.
+  - The description of the "Service Contract" knowledge source was shortened to 17 characters (K01).
+- `CanChangeTrackingBeEnabled` must not be used to decide that a table can never be indexed. On a throwaway elastic table it was false, yet change tracking and search could be turned on (`ChangeTrackingEnabled` and `SyncToExternalSearchIndex` true in the metadata; actual search results were not checked).
+
+## Done in M7: fixes after the acceptance check
+- Decision by the owner: T04 is no longer reported on a table that can never be indexed (T06, `CanEnableSyncToExternalSearchIndex` = false only). It still counts as failed in the score, like T05.
+- **Help menu and About box:** `IGitHubPlugin`, `IHelpPlugin` and `IAboutPlugin` moved from `Plugin` to `MainControl`. XrmToolBox looks for them only on the control, so its Help menu showed nothing for the tool. The unit tests checked `Plugin` and passed; they now check the control returned by `Plugin.GetControl()`.
+- With `IGitHubPlugin` on the control, the XrmToolBox error dialog would offer to open a public GitHub issue filled with the error text. This is turned off, because the text may name the environment.
+- Checked live on 2026-12-23 with this build: Help, Feedback and About for the tool are in the Help menu, the About box shows 1.0.0, Help opens the README (Feedback was not clicked), and the scan gives the current reference numbers below.
+- Release build: 0 warnings. Tests: 366 passed.
+
 ## Left in M7
-1. SPEC 8 #1: add the T02, T04, T06 and T08 cases to Agent Readiness Samples, scan, and check that every rule T01-T08, C01-C06 and K01-K03 has a finding.
-2. Screenshots for the README, taken on Agent Readiness Samples, with no organization name or address.
-3. Check whether System Customizer is enough to run a scan, and the Microsoft table criterion on a Sales or Service environment.
-4. Check that the name is free in the Tool Library and on NuGet (SPEC 9 #4), then tag `v1.0.0`, publish on NuGet and register on the XrmToolBox portal (the owner).
-5. SPEC 8 #5: install from the Tool Library on a clean XrmToolBox.
+1. Screenshots for the README, taken on Agent Readiness Samples, with no organization name or address.
+2. Check whether System Customizer is enough to run a scan, and the Microsoft table criterion on a Sales or Service environment.
+3. Check that the name is free in the Tool Library and on NuGet (SPEC 9 #4), then tag `v1.0.0`, publish on NuGet and register on the XrmToolBox portal (the owner).
+4. SPEC 8 #5: install from the Tool Library on a clean XrmToolBox.
 
 ## Reference numbers
-Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings and no knowledge source. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
+**Current numbers**, checked on 2026-12-23 at 12:33 with the default settings, after the fixes above:
+
+| Scope | Expected result |
+|---|---|
+| Agent Readiness Samples (4 tables) | 37 findings: T01 2, T02 1, T03 1, T04 1, T05 3, T06 1, T07 3, T08 1, C01 9, C02 1, C03 4, C04 4, C05 2, C06 1, K01 1, K02 1, K03 1. `mam_samplelog` has only T01, T06, T07 and C01. `mam_prj1` 18, `mam_samplelog` 24, `mam_sampleitem` 29, `mam_servicecontract` 72, environment 37, Not ready |
+
+The scores were not noted for the 12:33 scan. Environment 37 and `mam_prj1` 18 were seen at 12:21 with the T04 change; the three other table scores come from the 12:03 scan, before it (38 findings, T04 2). The T04 change does not affect the scores (unit test).
+
+The Default Solution has not been scanned again since 2026-12-20. Its numbers below are out of date, because the sample tables changed.
+
+**Older numbers**, kept as a record. Checked in XrmToolBox on the test environment on 2026-12-20, with the default settings and no knowledge source. Use them to detect regressions. A cancelled scan shows "partial: scan cancelled".
 
 | Scope | Expected result |
 |---|---|
@@ -147,4 +173,4 @@ Also checked: the HTML, CSV and JSON exports, the validation and **Restore defau
 dotnet build -c Release
 dotnet test -c Release --no-build
 ```
-To try it: close XrmToolBox, then copy `src\DataverseAgentReadiness\bin\Release\net48\DataverseAgentReadiness.dll` to `%AppData%\MscrmTools\XrmToolBox\Plugins`.
+To try it: close XrmToolBox, then copy `src\DataverseAgentReadiness\bin\Release\net48\DataverseAgentReadiness.dll` to `%AppData%\MscrmTools\XrmToolBox\Plugins`. If there is also a copy next to `XrmToolBox.exe`, replace it too: an old copy there can be loaded instead.

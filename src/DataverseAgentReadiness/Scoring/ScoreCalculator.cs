@@ -180,9 +180,9 @@ namespace DataverseAgentReadiness.Scoring
             var results = new List<bool>();
             var hasQuickFind = table.QuickFind != null && table.QuickFind.Exists && table.QuickFind.Error == null;
 
-            if (table.ChangeTrackingEnabled.HasValue && IsEvaluated("T04", table, context, checks)) results.Add(!checks.HasFinding("T04", table));
+            // T04 and T05 are not reported on a table that can never be indexed (T06), but the table must not get those points.
+            if (table.ChangeTrackingEnabled.HasValue && IsEvaluated("T04", table, context, checks)) results.Add(table.ChangeTrackingEnabled.Value);
 
-            // T05 is not reported on a table that can never be indexed (T06), but the table must not get those points.
             if (table.CanEnableSyncToExternalSearchIndex == false)
             {
                 if (IsInScope("T05", table)) results.Add(false);

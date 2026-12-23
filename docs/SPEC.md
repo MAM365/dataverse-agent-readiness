@@ -108,7 +108,7 @@ All rules apply to Customer and Managed tables. On Microsoft tables, C06 applies
 | T01 | Table description is empty | High | AI |
 | T02 | Table description shorter than 30 characters or equal to the display name | Medium | AI |
 | T03 | Table display name looks technical (equals schema name, contains an underscore, or is a single word followed by a number such as "prj1") or is a default placeholder such as "New table" (configurable list) | Medium | Manual |
-| T04 | Change tracking disabled (required for Dataverse search) | High | Manual |
+| T04 | Change tracking disabled (required for Dataverse search). Skipped when T06 applies | High | Manual |
 | T05 | Table not indexed by Dataverse search (absent from `searchstatus` results) while Dataverse search is provisioned. Skipped when T06 applies; "Not evaluated" when search is not provisioned or its status is unknown | Medium | Manual |
 | T06 | `CanEnableSyncToExternalSearchIndex` = false (table can never be indexed) | Info | - |
 | T07 | Quick Find view has no Find column other than the primary name | Medium | Manual |
@@ -147,7 +147,7 @@ Per table, each sub-score is 0-100, then weighted:
 | Description coverage | 40 | % of in-scope columns passing C01/C02/C04, with C04 columns counting double |
 | Table description | 10 | 100 if T01 and T02 pass, 50 if only T02 fails, 0 otherwise |
 | Naming quality | 15 | % of table + in-scope columns passing T03/C03 |
-| Search readiness | 20 | % of T04, T05, T07 and T08 passing (25 points each when all four are evaluated). 0 when T09 fails. A table that can never be indexed (T06) fails T05 |
+| Search readiness | 20 | % of T04, T05, T07 and T08 passing (25 points each when all four are evaluated). 0 when T09 fails. A table that can never be indexed (T06) fails T05, and fails T04 when its change tracking is disabled, although neither is listed |
 | Knowledge enrichment | 15 | Only if the table is used as knowledge: 100 when all its sources pass K01, 0 otherwise. K02 and K03 do not count. If the table is not used as knowledge, excluded and weights renormalised |
 
 **What is left out.** A check that was not evaluated, or that does not apply to the table, counts neither as passed nor as failed. A sub-score without any evaluated check is excluded and the weights are renormalised.
@@ -216,7 +216,7 @@ AI provider settings are in the AI tab (see 5.5). The output language is chosen 
 ### 7.1 Stack [VERIFIED 2026-12-05]
 - **.NET Framework 4.8**, C#, Windows Forms.
 - NuGet dev reference: **`XrmToolBoxPackage`** (latest 1.2026.9.78, targets net48, brings `Microsoft.CrmSdk.CoreAssemblies` >= 9.0.2.59, `Newtonsoft.Json`, `MscrmTools.Xrm.Connection`, `Microsoft.Extensions.AI`).
-- Plugin base: `PluginControlBase` + MEF export class implementing `PluginBase` with `[Export(typeof(IXrmToolBoxPlugin))]` and `ExportMetadata` (Name, Description, SmallImageBase64 32x32, BigImageBase64 80x80, BackgroundColor, PrimaryFontColor, SecondaryFontColor). Implements `IGitHubPlugin`, `IHelpPlugin` and `IAboutPlugin` (`ShowAboutDialog`). [VERIFIED in `XrmToolBox.Extensibility` 1.2026.9.78 on 2026-12-20]
+- Plugin base: `PluginControlBase` + MEF export class implementing `PluginBase` with `[Export(typeof(IXrmToolBoxPlugin))]` and `ExportMetadata` (Name, Description, SmallImageBase64 32x32, BigImageBase64 80x80, BackgroundColor, PrimaryFontColor, SecondaryFontColor). `IGitHubPlugin`, `IHelpPlugin` and `IAboutPlugin` (`ShowAboutDialog`) are implemented by the control that `GetControl()` returns (`MainControl`), not by the export class: XrmToolBox looks for them only on the control. [VERIFIED on 2026-12-23 in the XrmToolBox 1.2026.9.78 source, [NewForm.Community.cs](https://github.com/MscrmTools/XrmToolBox/blob/master/XrmToolBox/New/NewForm.Community.cs)]
 - LLM calls: plain `HttpClient` + `Newtonsoft.Json` against the chat-completions REST API (Azure OpenAI, OpenAI or a compatible provider such as [Google Gemini](https://ai.google.dev/gemini-api/docs/openai)). Do not ship extra AI SDK assemblies in v1.0 to avoid version conflicts with XrmToolBox. `XrmToolBox.Extensibility` 1.2026.9.78 has no type for shared AI settings.
 - HTML report: embedded template resource + string replacement, no external libraries.
 

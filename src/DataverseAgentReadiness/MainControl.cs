@@ -18,6 +18,7 @@ using McTools.Xrm.Connection;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Tooling.Connector;
 using XrmToolBox.Extensibility;
+using XrmToolBox.Extensibility.Interfaces;
 using XrmToolBox.Extensibility.UserControls;
 
 namespace DataverseAgentReadiness
@@ -25,7 +26,11 @@ namespace DataverseAgentReadiness
     /// <summary>
     /// Main user interface. Loads the solutions, scans the selected tables and shows scores and findings.
     /// </summary>
-    public partial class MainControl : PluginControlBase
+    /// <remarks>
+    /// XrmToolBox looks for the GitHub, help and about interfaces on this control, not on the exported <see cref="Plugin"/>:
+    /// https://github.com/MscrmTools/XrmToolBox/blob/master/XrmToolBox/New/NewForm.Community.cs
+    /// </remarks>
+    public partial class MainControl : PluginControlBase, IGitHubPlugin, IHelpPlugin, IAboutPlugin
     {
         private const string StartMessage = "Click Load solutions, tick one or more solutions, then click Scan.";
 
@@ -61,6 +66,24 @@ namespace DataverseAgentReadiness
 
         /// <summary>Shows a window and waits for the answer; replaced in tests.</summary>
         internal Func<Form, DialogResult> ShowWindow { get; set; } = form => form.ShowDialog();
+
+        /// <inheritdoc />
+        public string RepositoryName => ProjectLinks.GitHubRepositoryName;
+
+        /// <inheritdoc />
+        public string UserName => ProjectLinks.GitHubUserName;
+
+        /// <inheritdoc />
+        public string HelpUrl => ProjectLinks.HelpUrl;
+
+        /// <inheritdoc />
+        public void ShowAboutDialog()
+        {
+            using (var form = new AboutForm()) ShowWindow(form);
+        }
+
+        // The dialog can open a public GitHub issue filled with the error, which may name the environment, so this is turned off.
+        private void ShowError(Exception error, string heading = null) => ShowErrorDialog(error, heading, allownewissue: false);
 
         private void OnCloseClick(object sender, EventArgs e)
         {
@@ -102,7 +125,7 @@ namespace DataverseAgentReadiness
             catch (Exception ex)
             {
                 LogError("Saving the settings failed: {0}", ex);
-                ShowErrorDialog(ex, "The settings are used until you close the tool, but they could not be saved");
+                ShowError(ex, "The settings are used until you close the tool, but they could not be saved");
             }
         }
 
@@ -142,7 +165,7 @@ namespace DataverseAgentReadiness
                     if (args.Error != null)
                     {
                         LogError("Export failed: {0}", args.Error);
-                        ShowErrorDialog(args.Error);
+                        ShowError(args.Error);
                         return;
                     }
 
@@ -173,7 +196,7 @@ namespace DataverseAgentReadiness
 
         private void OnHelpClick(object sender, EventArgs e)
         {
-            Process.Start(ProjectLinks.HelpUrl);
+            Process.Start(HelpUrl);
         }
 
         private void OnLoadSolutionsClick(object sender, EventArgs e)
@@ -242,7 +265,7 @@ namespace DataverseAgentReadiness
                     if (args.Error != null)
                     {
                         LogError("Loading solutions failed: {0}", args.Error);
-                        ShowErrorDialog(args.Error);
+                        ShowError(args.Error);
                         return;
                     }
 
@@ -308,7 +331,7 @@ namespace DataverseAgentReadiness
                     if (args.Error != null)
                     {
                         LogError("Scan failed: {0}", args.Error);
-                        ShowErrorDialog(args.Error);
+                        ShowError(args.Error);
                         return;
                     }
 
@@ -379,7 +402,7 @@ namespace DataverseAgentReadiness
                     if (args.Error != null)
                     {
                         LogError("Generating descriptions failed: {0}", args.Error);
-                        ShowErrorDialog(args.Error);
+                        ShowError(args.Error);
                         return;
                     }
 
@@ -467,7 +490,7 @@ namespace DataverseAgentReadiness
                     if (args.Error != null)
                     {
                         LogError("Writing the descriptions failed: {0}", args.Error.GetType().Name);
-                        ShowErrorDialog(args.Error);
+                        ShowError(args.Error);
                         return;
                     }
 

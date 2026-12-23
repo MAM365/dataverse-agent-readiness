@@ -58,26 +58,44 @@ namespace DataverseAgentReadiness.Tests
             }
         }
 
+        // XrmToolBox looks for these interfaces on the control of the tool, so the tests go through GetControl().
         [TestMethod]
-        public void Plugin_ExposesGitHubAndHelpLinks()
+        public void Control_ExposesGitHubAndHelpLinksToTheHelpMenu()
         {
-            var plugin = new Plugin();
+            using (var control = (System.Windows.Forms.Control)new Plugin().GetControl())
+            {
+                Assert.IsInstanceOfType(control, typeof(IGitHubPlugin));
+                Assert.IsInstanceOfType(control, typeof(IHelpPlugin));
 
-            Assert.AreEqual("MAM365", plugin.UserName);
-            Assert.AreEqual("dataverse-agent-readiness", plugin.RepositoryName);
-            Assert.AreEqual("https://github.com/MAM365/dataverse-agent-readiness#readme", plugin.HelpUrl);
-            Assert.IsTrue(Uri.IsWellFormedUriString(plugin.HelpUrl, UriKind.Absolute));
+                var gitHub = (IGitHubPlugin)control;
+                Assert.AreEqual("MAM365", gitHub.UserName);
+                Assert.AreEqual("dataverse-agent-readiness", gitHub.RepositoryName);
+
+                var help = (IHelpPlugin)control;
+                Assert.AreEqual("https://github.com/MAM365/dataverse-agent-readiness#readme", help.HelpUrl);
+                Assert.IsTrue(Uri.IsWellFormedUriString(help.HelpUrl, UriKind.Absolute));
+            }
         }
 
         [TestMethod]
-        public void Plugin_HasAnAboutBoxWithVersionAndLinks()
+        public void Control_OpensAnAboutBoxWithVersionAndLinks()
         {
-            Assert.IsInstanceOfType(new Plugin(), typeof(IAboutPlugin));
             StringAssert.Matches(DataverseAgentReadiness.Ui.AboutForm.Version, new Regex(@"^\d+\.\d+\.\d+$"));
 
-            using (var form = new DataverseAgentReadiness.Ui.AboutForm())
+            using (var control = (MainControl)new Plugin().GetControl())
             {
-                var texts = string.Join("\n", All(form).Select(c => c.Text));
+                string texts = null;
+                control.ShowWindow = form =>
+                {
+                    Assert.IsInstanceOfType(form, typeof(DataverseAgentReadiness.Ui.AboutForm));
+                    texts = string.Join("\n", All(form).Select(c => c.Text));
+                    return System.Windows.Forms.DialogResult.Cancel;
+                };
+
+                Assert.IsInstanceOfType(control, typeof(IAboutPlugin));
+                ((IAboutPlugin)(object)control).ShowAboutDialog();
+
+                Assert.IsNotNull(texts, "The About box was not opened.");
                 StringAssert.Contains(texts, "Version " + DataverseAgentReadiness.Ui.AboutForm.Version);
                 StringAssert.Contains(texts, "https://github.com/MAM365/dataverse-agent-readiness");
                 StringAssert.Contains(texts, "https://mustaphaamrani.com");

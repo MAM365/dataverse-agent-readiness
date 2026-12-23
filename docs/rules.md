@@ -37,7 +37,7 @@ The "Microsoft tables" list in **Settings** holds the logical names of Microsoft
 | T01 | The description is empty | High | No |
 | T02 | The description has fewer than 30 characters or repeats the display name | Medium | No |
 | T03 | The display name is the schema name, contains an underscore, is one word followed by a number ("prj1"), or is a placeholder ("New table") | Medium | No |
-| T04 | Change tracking is disabled | High | No |
+| T04 | Change tracking is disabled. Skipped when T06 applies | High | No |
 | T05 | Dataverse search is provisioned but does not index the table. Skipped when T06 applies | Medium | Yes |
 | T06 | The table can never be indexed | Info | No |
 | T07 | Quick Find searches no column other than the primary name. Skipped when there is no readable Quick Find view | Medium | Yes |
@@ -83,7 +83,7 @@ Each table gets up to five sub-scores from 0 to 100, then a weighted average.
 - **Search cap:** a table scores 74 at most when Dataverse search is not provisioned (T09 fails), or is provisioned but does not index the table (T05 fails, or T06 applies). It cannot be "Agent ready", because [Copilot Studio Dataverse knowledge requires Dataverse search](https://learn.microsoft.com/microsoft-copilot-studio/knowledge-add-dataverse).
 - If both caps apply, the lowest wins. The line above the findings shows the reason.
 - **Not evaluated:** a check that could not run, or that does not apply to the table, is left out. The weights of the remaining sub-scores are rescaled.
-- **Never indexable:** a table reported by T06 fails T05 in the score.
+- **Never indexable:** T04 and T05 are not listed for a table reported by T06, because following their advice would not make it searchable. They still count in its score: T05 as failed, and T04 as failed when change tracking is disabled.
 - **Microsoft tables:** scored only when they have in-scope columns, with the rules that apply to them. The others show "Not scored".
 - **Environment score:** average of the table scores, weighted by their number of in-scope columns.
 - **Potentially sensitive columns exposed to search:** number of C06 findings on tables indexed by Dataverse search.
