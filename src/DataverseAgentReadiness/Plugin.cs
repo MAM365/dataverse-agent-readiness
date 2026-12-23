@@ -21,7 +21,7 @@ namespace DataverseAgentReadiness
         public const string PluginName = "Dataverse Agent Readiness";
 
         /// <summary>Tool description displayed in XrmToolBox.</summary>
-        public const string PluginDescription = "Scores how understandable and safe your Dataverse metadata is for AI agents (Copilot Studio, Microsoft 365 Copilot) and helps fix it.";
+        public const string PluginDescription = "Checks whether AI agents can find your Dataverse data, whether potentially sensitive columns are exposed to search, and whether Copilot Studio knowledge sources are well described. Scores each table, explains what to fix, and can draft table and column descriptions with AI for you to review.";
 
         /// <summary>32x32 PNG icon, base64 encoded.</summary>
         public const string SmallImageBase64 = "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAJfSURBVFhHtVctTFxBEF5ZgUC2DkWQTWqQyCqCBHbJVVSQtKKigpCQYFAkIE/w9m0TTNM0bSpKTZO2qUC0CQIF5nDgCAp55JvHcLs7++72Hu++5OOOnd2Z2fnZ3VOqCTpuRmm3EBBjE4U5eKlM2VXaXipT9pPU9lqtlU6ZYll13JNYRTNgd8aeCGOjSI4Wr2J1+ei4aaXLH0Lx2LQn46dnxc0pY3tSWUMiNYhkFmAcC2Ilj6W2t1RHQ4Gwt7nzmNgYNlgLU/4Si1qn7aU7xBRLcvKEqO1GbF41arWmRD103FPPeN7u33w4Jr7Y+pYcZy7sHIm1gtpuDxyg0ysxyePs+899RvH7LJAxYBwyYPPTf6EjpD2ujKMgMtoOCoHzyxv6nHp9KByo+7+WlIZV91wIEoRh0HT/kPLFvZ8PMt8gHAMwN9YhiXOhumQSwgE5/IjCs7cf6bufBgZS8OXfRf/v2RWtifVI4q7AHyEIyeHf/X5KRhicBgbPgxOxjiSpEFeLdSGIyHnnKocBgNPAwHc46cuGkhwY0YJoKcAPeTzmO8ApgtN+oSaJzSvt5oXAY92OGFx07IC/BtGK9YUslu7vfdxUsbAiqh6KsDN/HA7xOKeGZTyGtbG+gOhAQisPj3Fpe4OTMKMQJ8DuwAGcSBmnYat8CD9D23di0qSoy6+hcaC6E+qf3G2xuoprHqloySEd0Q6L5dhsCEwQi1pi8iWUAu6HtiORbZxRpePxnUEbGRX2OqA9TbkvlOYS1T70GZ4LVC0OjpzfDOgkPPGyfwmNC/rZRjWyHZDG3Hw8fRTuAJJhhjcrXfMZAAAAAElFTkSuQmCC";

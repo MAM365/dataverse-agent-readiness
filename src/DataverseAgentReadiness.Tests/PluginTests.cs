@@ -88,6 +88,7 @@ namespace DataverseAgentReadiness.Tests
                 control.ShowWindow = form =>
                 {
                     Assert.IsInstanceOfType(form, typeof(DataverseAgentReadiness.Ui.AboutForm));
+                    AssertDescriptionIsNotCutOff(form);
                     texts = string.Join("\n", All(form).Select(c => c.Text));
                     return System.Windows.Forms.DialogResult.Cancel;
                 };
@@ -101,6 +102,19 @@ namespace DataverseAgentReadiness.Tests
                 StringAssert.Contains(texts, "https://mustaphaamrani.com");
                 StringAssert.Contains(texts, "No telemetry");
             }
+        }
+
+        private static void AssertDescriptionIsNotCutOff(System.Windows.Forms.Form form)
+        {
+            form.PerformLayout();
+            var label = All(form).Single(c => c.Name == "lblDescription");
+            Assert.AreEqual(Plugin.PluginDescription, label.Text);
+
+            var needed = System.Windows.Forms.TextRenderer.MeasureText(label.Text, label.Font, new Size(label.Width, int.MaxValue), System.Windows.Forms.TextFormatFlags.WordBreak);
+            Assert.IsTrue(label.Height >= needed.Height, "The description needs " + needed.Height + " px but has " + label.Height + ".");
+
+            for (System.Windows.Forms.Control child = label; child != form; child = child.Parent)
+                Assert.IsTrue(child.Parent.ClientRectangle.Contains(child.Bounds), child.Name + " does not fit in its parent.");
         }
 
         private static System.Collections.Generic.IEnumerable<System.Windows.Forms.Control> All(System.Windows.Forms.Control parent)

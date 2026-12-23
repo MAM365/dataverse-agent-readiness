@@ -1,13 +1,18 @@
 # Dataverse Agent Readiness
 
-An open-source [XrmToolBox](https://www.xrmtoolbox.com/) tool that answers one question:
-**is this Dataverse data understandable and safe for an AI agent to use?**
+An open-source [XrmToolBox](https://www.xrmtoolbox.com/) tool that checks whether your Dataverse environment is ready for AI agents. It answers three questions:
 
-It scans table, column and choice metadata, Quick Find views, the Dataverse search status and the Dataverse knowledge sources of your agents. It scores readiness per table and for the whole scan, and lists findings with what to do about them.
+- **Can agents find this data?** It checks Dataverse search, change tracking, and the columns searched by Quick Find views.
+- **Is anything sensitive exposed?** It lists potentially sensitive columns that are in the search index or in a Quick Find view.
+- **Are the knowledge sources well described?** It checks the description, synonyms and glossary of the Dataverse knowledge sources used by your Copilot Studio agents.
+
+It also checks the names and descriptions of tables, columns and choices, and can draft table and column descriptions with AI for you to review.
+
+You get a score per table and for the whole scan, and a list of findings with what to do about them. The tool reads metadata and agent knowledge settings, never business records.
 
 ![Main screen: environment score, tables and findings](https://raw.githubusercontent.com/MAM365/dataverse-agent-readiness/main/docs/assets/main-screen.png)
 
-> **Status:** version 1.0.0 is being prepared for the XrmToolBox Tool Library. Until it is listed there, build it from source to try it.
+> **Status:** 1.0.0 is the first public version. New tools are validated before they appear in the XrmToolBox Tool Library. If you do not find this one there, [build it from source](https://github.com/MAM365/dataverse-agent-readiness#build-from-source).
 
 ## Try the current build
 1. Connect to an environment, then click **Load solutions**.
@@ -44,7 +49,7 @@ The Dataverse search status needs an OAuth, client secret or certificate connect
 2. Search for **Dataverse Agent Readiness**, tick it and click **Install**.
 3. Open the tool and connect to an environment.
 
-Until the tool is listed, build it from source (see below). With the tool open, **Help** > **About Dataverse Agent Readiness** in XrmToolBox shows the version, the author and the links.
+If you do not find the tool there, build it from source (see below). With the tool open, **Help** > **About Dataverse Agent Readiness** in XrmToolBox shows the version, the author and the links.
 
 Documentation and source: https://github.com/MAM365/dataverse-agent-readiness#readme
 
@@ -56,6 +61,11 @@ Documentation and source: https://github.com/MAM365/dataverse-agent-readiness#re
 - HTML, CSV and JSON reports.
 - Settings for the thresholds and word lists.
 - AI suggestions for table and column descriptions, with your own key for Azure OpenAI, OpenAI or an OpenAI-compatible provider such as Google Gemini, reviewed side by side, and written to an unmanaged solution you choose.
+
+## Known limits
+- **Microsoft tables:** the choice of Microsoft tables checked for search indexing (T05) and Quick Find (T07) was not verified on a Sales or Service environment. If a Microsoft table you use is not checked, add its logical name in **Settings**, tab **Microsoft tables**, then scan again.
+- **Sensitive columns:** they are detected from column security and from words in their names, in English by default. The tool can miss some and report harmless ones.
+- The other limits are listed in [rules.md](https://github.com/MAM365/dataverse-agent-readiness/blob/main/docs/rules.md#known-limits).
 
 ## Privacy
 The tool reads metadata and the configuration of agent knowledge sources. It reads no business records. It writes only the descriptions you accept and confirm. No telemetry.

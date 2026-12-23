@@ -19,7 +19,7 @@ Copilot Studio agents, Microsoft 365 Copilot and other AI agents increasingly an
 - Microsoft documents that **descriptions, synonyms and glossary terms** improve generated responses when Dataverse tables are used as a knowledge source, and gives the example of a cryptic column `cr_123_abc` that needs a description to be understood. [VERIFIED - learn.microsoft.com/microsoft-copilot-studio/knowledge-add-dataverse]
 - Dataverse knowledge relies on **Dataverse search**, whose index is driven by each table's **Quick Find view** and table settings. [VERIFIED - learn.microsoft.com/power-platform/admin/configure-relevance-search-organization]
 
-In real projects, most custom tables and columns have no description, display names mirror schema names, choice values are undocumented, and sensitive columns are sometimes indexed for search without anyone noticing. No existing XrmToolBox tool measures this "AI readiness" (Metadata Document Generator and Attribute Editor document or edit metadata, but do not score it or fix it with AI).
+In real projects, most custom tables and columns have no description, display names mirror schema names, choice values are undocumented, and sensitive columns are sometimes indexed for search without anyone noticing.
 
 ## 2. Goal
 
@@ -99,7 +99,7 @@ Severity points: High = 10, Medium = 5, Low = 2, Info = 0.
 5. Managed, with a prefix that belongs to no publisher of the environment: **Microsoft**.
 6. Other managed: **Managed** (ISV, or the customer's own solution deployed as managed).
 
-All rules apply to Customer and Managed tables. On Microsoft tables, C06 applies to every readable column and C01-C05 to columns that do not come from Microsoft. T05 and T07 apply only to user-facing Microsoft tables: not custom, shown in Advanced Find, customizable, can be indexed, user-owned and not an intersect table. A configurable list (empty by default) adds Microsoft tables that always get T05 and T07. AI fixes are offered only on unmanaged, customizable components.
+All rules apply to Customer and Managed tables. On Microsoft tables, C06 applies to every readable column and C01-C05 to columns that do not come from Microsoft. T05 and T07 apply only to user-facing Microsoft tables: not custom, shown in Advanced Find, customizable, can be indexed, user-owned and not an intersect table. This choice was not verified on a Sales or Service environment (known limit of v1.0). A configurable list (empty by default) adds Microsoft tables that always get T05 and T07. AI fixes are offered only on unmanaged, customizable components.
 
 **Table rules**
 
@@ -264,7 +264,7 @@ Rules, scoring, prompt building and parsing must be **pure and unit-testable** w
 1. Resolved: `dvtablesearchentity.entitylogicalname` stores the table logical name.
 2. Closed: XrmToolBox 1.2026.9.78 exposes no shared AI settings to tools.
 3. Resolved: `lib\net48\Plugins\` (see 7.3).
-4. Final tool name and icon (check name availability in the Tool Library and on NuGet).
+4. Resolved: the name "Dataverse Agent Readiness" is kept. On 2026-12-23 the package id was free on NuGet, and no tool with "readiness" in its name was found in the Tool Library.
 
 ## 10. References
 - Copilot Studio - Dataverse as knowledge: https://learn.microsoft.com/microsoft-copilot-studio/knowledge-add-dataverse

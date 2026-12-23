@@ -92,7 +92,7 @@ Each table gets up to five sub-scores from 0 to 100, then a weighted average.
 
 ## Known limits
 **Microsoft tables (T05 and T07)**
-- The tests above were tuned on an environment without Sales or Service apps. They must be validated again on a Sales or Service environment before v1.0.
+- The tests above were tuned on an environment without Sales or Service apps. They were not verified on a Sales or Service environment. If a Microsoft table you use is not checked, add it in **Settings**, tab "Microsoft tables".
 - `msdyn_` tables (and other custom Microsoft tables) and organization-owned tables never get T05 or T07 unless they are listed in **Settings**, tab "Microsoft tables".
 
 **Agent knowledge (K01 to K03)**

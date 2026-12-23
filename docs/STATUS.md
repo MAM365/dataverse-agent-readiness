@@ -12,7 +12,7 @@ Last update: 2026-12-23. Read this first when starting a new session, then [SPEC
 | M4 Knowledge collector, K01-K03 | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M5 Exports and settings | Done, pushed, checked in XrmToolBox, GitHub Actions green |
 | M6 AI descriptions, review and apply | Done, checked in XrmToolBox with Gemini: step 1 (generate and review) and step 2 (apply and publish, live tests 1 to 3 passed) pushed, GitHub Actions green |
-| M7 Packaging, README, docs | Step 1 (package, About box, README) done, pushed, GitHub Actions green. SPEC 8 #1 acceptance check passed on 2026-12-23, then T04 and Help menu fixes, checked in XrmToolBox. Screenshots, remaining checks and release to do |
+| M7 Packaging, README, docs | Step 1 (package, About box, README) done, pushed, GitHub Actions green. SPEC 8 #1 acceptance check passed on 2026-12-23, then T04 and Help menu fixes, checked in XrmToolBox. README screenshot done. Final texts and local package done. Release to do |
 
 ## Done in M2
 - 15 rules, one class and one test class each. Rules are pure classes: no `IOrganizationService`, no WinForms.
@@ -106,11 +106,30 @@ Last update: 2026-12-23. Read this first when starting a new session, then [SPEC
 - Checked live on 2026-12-23 with this build: Help, Feedback and About for the tool are in the Help menu, the About box shows 1.0.0, Help opens the README (Feedback was not clicked), and the scan gives the current reference numbers below.
 - Release build: 0 warnings. Tests: 366 passed.
 
+## Done in M7: final texts and local package
+- Tool description, package texts and README intro rewritten around three questions: can agents find the data, is anything sensitive exposed, are the knowledge sources well described. No logic change.
+- The About box test now checks that the description is not cut off.
+- Local package 1.0.0 checked: the nuspec, the icon, the README and `lib/net48/Plugins/DataverseAgentReadiness.dll`, nothing else. Every README link and the image use a full https URL.
+- Release build: 0 warnings. Tests: 366 passed.
+
 ## Left in M7
-1. Screenshots for the README, taken on Agent Readiness Samples, with no organization name or address.
-2. Check whether System Customizer is enough to run a scan, and the Microsoft table criterion on a Sales or Service environment.
-3. Check that the name is free in the Tool Library and on NuGet (SPEC 9 #4), then tag `v1.0.0`, publish on NuGet and register on the XrmToolBox portal (the owner).
-4. SPEC 8 #5: install from the Tool Library on a clean XrmToolBox.
+1. Push, then tag `v1.0.0`, after the owner's confirmation.
+2. Publish on NuGet and register on the XrmToolBox portal (the owner).
+3. SPEC 8 #5: install from the Tool Library on a clean XrmToolBox. Possible only once the tool is listed.
+
+Decisions by the owner on 2026-12-23:
+- One README screenshot is enough for 1.0.0.
+- The package id is free on NuGet, and no tool with "readiness" in its name was found in the Tool Library (SPEC 9 #4).
+- The Microsoft table criterion (T05, T07) was not verified on a Sales or Service environment. It ships as a known limit, with the "Microsoft tables" list in Settings as the workaround.
+
+## To check in 1.0.x
+Not blocking for 1.0.0:
+- Whether System Customizer is enough to run a scan. The README says it is not confirmed.
+- The Quick Find parser on a FetchXML sample exported from a real environment.
+
+## Ideas for 1.1
+- AI suggestions for synonyms.
+- Optional organization context for the AI drafts.
 
 ## Reference numbers
 **Current numbers**, checked on 2026-12-23 at 12:33 with the default settings, after the fixes above:
@@ -158,8 +177,6 @@ Also checked: the HTML, CSV and JSON exports, the validation and **Restore defau
 **Later**
 - Later: `bot.template` seems to tell the experience (`default-...` seen on a classic agent, `cliagent-...` for new ones according to a blog post). The values are not documented; check them before using them for K02 and K03.
 - The README and the Help button point to the GitHub README. Point them to the documentation article on mustaphaamrani.com (spec 5.8) once it is published.
-- Before v1.0: validate the Microsoft table criterion on a Sales or Service environment (see "Known limits" in rules.md).
-- Not verified yet: whether System Customizer is enough to run a scan; the Quick Find parser on a FetchXML sample exported from a real environment.
 
 ## Working rules
 - Short plan, then wait for approval at the start of each milestone. Stop for feedback at the end.
