@@ -112,9 +112,16 @@ Last update: 2026-12-23. Read this first when starting a new session, then [SPEC
 - Local package 1.0.0 checked: the nuspec, the icon, the README and `lib/net48/Plugins/DataverseAgentReadiness.dll`, nothing else. Every README link and the image use a full https URL.
 - Release build: 0 warnings. Tests: 366 passed.
 
+## Done in M7: 1.0.0 published, 1.0.1 prepared
+- 1.0.0 is tagged and on NuGet, but the XrmToolBox portal refused it: "Logo Url is not valid". The package had an embedded `icon`, so nuget.org ignored `iconUrl` and served the icon as `application/octet-stream`. The icon of `MsCrmTools.MetadataBrowser`, which has only `iconUrl`, is served as `image/png` (both checked on nuget.org).
+- 1.0.1: only `iconUrl` in the nuspec, no icon file in the package. NuGet warning NU5048 (`iconUrl` is deprecated) is ignored for the pack step only.
+- New icon in 32, 80 and 128 pixels: `docs/assets`, and the two images in `Plugin.cs`, encoded from the files by script and compared with them. No logic change.
+- Local package 1.0.1 checked: the nuspec, the README and `lib/net48/Plugins/DataverseAgentReadiness.dll`, nothing else.
+- Release build: 0 warnings. Tests: 366 passed.
+
 ## Left in M7
-1. Push, then tag `v1.0.0`, after the owner's confirmation.
-2. Publish on NuGet and register on the XrmToolBox portal (the owner).
+1. Push `main` first, so that `iconUrl` serves the new icon, then tag `v1.0.1`, after the owner's confirmation.
+2. Publish 1.0.1 on NuGet, check that its icon is served as `image/png`, then register on the XrmToolBox portal (the owner).
 3. SPEC 8 #5: install from the Tool Library on a clean XrmToolBox. Possible only once the tool is listed.
 
 Decisions by the owner on 2026-12-23:

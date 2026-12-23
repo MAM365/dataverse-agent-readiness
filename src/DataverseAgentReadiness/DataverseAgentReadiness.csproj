@@ -39,4 +39,11 @@
     <PackageReference Include="MscrmTools.Xrm.Connection" Version="1.2025.9.64" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- NU5048 (iconUrl is deprecated) is expected: the XrmToolBox portal needs iconUrl, see the nuspec. Set here so that it is ignored only when packing. -->
+  <Target Name="IgnoreIconUrlWarningWhenPacking" BeforeTargets="GenerateNuspec">
+    <PropertyGroup>
+      <NoWarn>$(NoWarn);NU5048</NoWarn>
+    </PropertyGroup>
+  </Target>
+
 </Project>

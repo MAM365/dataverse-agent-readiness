@@ -12,7 +12,7 @@ You get a score per table and for the whole scan, and a list of findings with wh
 
 ![Main screen: environment score, tables and findings](https://raw.githubusercontent.com/MAM365/dataverse-agent-readiness/main/docs/assets/main-screen.png)
 
-> **Status:** 1.0.0 is the first public version. New tools are validated before they appear in the XrmToolBox Tool Library. If you do not find this one there, [build it from source](https://github.com/MAM365/dataverse-agent-readiness#build-from-source).
+> **Status:** This is the first public release. New tools are validated before they appear in the XrmToolBox Tool Library. If you do not find this one there, [build it from source](https://github.com/MAM365/dataverse-agent-readiness#build-from-source).
 
 ## Install
 1. In XrmToolBox, open the **Tool Library**.

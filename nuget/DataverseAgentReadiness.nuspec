@@ -9,13 +9,12 @@
     <license type="expression">MIT</license>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <projectUrl>https://github.com/MAM365/dataverse-agent-readiness</projectUrl>
-    <icon>images\icon.png</icon>
     <readme>docs\README.md</readme>
-    <!-- iconUrl is still read by the XrmToolBox Tool Library; icon is the modern NuGet equivalent. -->
+    <!-- Only iconUrl, no embedded icon: with an icon element, nuget.org ignores iconUrl and serves the embedded file as application/octet-stream, which the XrmToolBox portal rejects ("Logo Url is not valid"). -->
     <iconUrl>https://raw.githubusercontent.com/MAM365/dataverse-agent-readiness/main/docs/assets/icon-128.png</iconUrl>
     <summary>Checks whether AI agents can find your Dataverse data, whether potentially sensitive columns are exposed to search, and whether agent knowledge sources are well described. Can also draft table and column descriptions with AI.</summary>
     <description>XrmToolBox tool that checks whether a Dataverse environment is ready for AI agents. Can agents find the data? It checks Dataverse search, change tracking, and the columns searched by Quick Find views. Is anything sensitive exposed? It lists potentially sensitive columns that are in the search index or in a Quick Find view. Are the knowledge sources well described? It checks the description, synonyms and glossary of the Dataverse knowledge sources used by Copilot Studio agents. It also checks the names and descriptions of tables, columns and choices. You get a score per table and for the whole scan, findings from 18 rules with what to do, and HTML, CSV and JSON reports. Optionally, it drafts table and column descriptions with your own Azure OpenAI, OpenAI or OpenAI-compatible key. It writes only the ones you review and accept, to an unmanaged solution, then publishes them. It reads metadata and agent knowledge settings, never business records.</description>
-    <releaseNotes>1.0.0: first release. 18 rules on Dataverse search, Quick Find, potentially sensitive columns, Copilot Studio knowledge sources, names and descriptions. Score per table and for the whole scan, HTML, CSV and JSON reports, and settings for thresholds and word lists. AI drafts of table and column descriptions, written only after review and confirmation. Tested with Google Gemini through the OpenAI-compatible provider; Azure OpenAI and OpenAI were not tested with a real key.</releaseNotes>
+    <releaseNotes>1.0.1: new icon, and package icon fixed for the XrmToolBox Tool Library. Same features as 1.0.0. 1.0.0: first release. 18 rules on Dataverse search, Quick Find, potentially sensitive columns, Copilot Studio knowledge sources, names and descriptions. Score per table and for the whole scan, HTML, CSV and JSON reports, and settings for thresholds and word lists. AI drafts of table and column descriptions, written only after review and confirmation. Tested with Google Gemini through the OpenAI-compatible provider; Azure OpenAI and OpenAI were not tested with a real key.</releaseNotes>
     <copyright>Copyright (c) 2026 Mustapha Amrani</copyright>
     <tags>XrmToolBox Dataverse AI Copilot Governance Metadata</tags>
     <dependencies>
@@ -26,7 +25,6 @@
   </metadata>
   <files>
     <!-- Only our own assembly: XrmToolBox already provides the CRM SDK, Newtonsoft.Json and its own libraries. -->
-    <file src="..\docs\assets\icon-128.png" target="images\icon.png" />
     <file src="..\README.md" target="docs\README.md" />
     <file src="..\src\DataverseAgentReadiness\bin\$configuration$\net48\DataverseAgentReadiness.dll" target="lib\net48\Plugins\" />
   </files>

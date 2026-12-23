@@ -242,7 +242,7 @@ AI provider settings are in the AI tab (see 5.5). The output language is chosen 
 Rules, scoring, prompt building and parsing must be **pure and unit-testable** without a Dataverse connection (collectors map SDK metadata into the Model POCOs).
 
 ### 7.3 Packaging & publishing [VERIFIED - XrmToolBox docs]
-- Publish a NuGet package: required metadata id, version (= assembly version), title, authors, iconUrl (own icon, mandatory, not the XrmToolBox one), projectUrl (GitHub repo), summary/description, releaseNotes, tags containing "XrmToolBox" (e.g. `XrmToolBox Dataverse AI Copilot Governance Metadata`).
+- Publish a NuGet package: required metadata id, version (= assembly version), title, authors, iconUrl (own icon, mandatory, not the XrmToolBox one; no embedded `icon`, because nuget.org then ignores iconUrl and serves the file as `application/octet-stream`, which the XrmToolBox portal rejects), projectUrl (GitHub repo), summary/description, releaseNotes, tags containing "XrmToolBox" (e.g. `XrmToolBox Dataverse AI Copilot Governance Metadata`).
 - Dependency on `XrmToolBox` (minimum version targeted), NOT on `XrmToolBoxPackage`.
 - Files under `lib\<framework>\Plugins\`; only own assemblies, no CRM SDK assemblies. Use `lib\net48\Plugins\`. [VERIFIED on 2026-12-20: `MsCrmTools.MetadataBrowser` 1.2025.7.27, published by the XrmToolBox author, uses `lib/net48/Plugins/`; FetchXML Builder 1.2026.9.2 uses `lib/net472/Plugins/` with a dependency on XrmToolBox 1.2025.10.74]
 - After NuGet indexing, register the tool on the XrmToolBox portal with the package id; an admin validates it (a few days).
